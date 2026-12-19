@@ -40,7 +40,7 @@ Removing a package removes it from the scan. Its saved row stays in Room and app
 | Store | Contents |
 | --- | --- |
 | Room, `library.db` | One customization per edited or played package. Stores visibility, title, favorite, last launch time and artwork paths. |
-| Preferences DataStore, `settings` | Initial shelf, sorting, button mapping, animation setting and last launched package. |
+| Preferences DataStore, `settings` | Initial shelf, sorting, button mapping, animation setting, audio switches, volume levels and last launched package. |
 | Private files | Imported images in the app's files directory. |
 | Compose saved state | Selected package, fallback position, shelf, open panel, cursor and rename draft. |
 

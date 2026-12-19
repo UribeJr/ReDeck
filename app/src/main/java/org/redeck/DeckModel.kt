@@ -21,21 +21,31 @@ private val invert = booleanPreferencesKey("invert")
 private val motion = booleanPreferencesKey("motion")
 private val lastGame = stringPreferencesKey("lastGame")
 
+private val effectsEnabled = booleanPreferencesKey("effectsEnabled")
+private val musicEnabled = booleanPreferencesKey("musicEnabled")
+private val effectsVolume = stringPreferencesKey("effectsVolume")
+private val musicVolume = stringPreferencesKey("musicVolume")
+
 data class Settings(val initial: Shelf = Shelf.All, val order: Order = Order.Title,
-                    val swap: Boolean = false, val animate: Boolean = true, val last: String? = null)
+                    val swap: Boolean = false, val animate: Boolean = true, val last: String? = null,
+                    val audio: AudioSettings = AudioSettings())
 data class Library(val apps: List<Game>, val settings: Settings)
 
 class DeckModel(private val context: Application) : AndroidViewModel(context) {
     private val db = Room.databaseBuilder(context, LibraryDb::class.java, "library.db").build()
     private val dao = db.games()
     private val packages = MutableStateFlow<List<Installed>?>(null)
-    private val preferences = context.settings.data.catch {
-        if (it is IOException) emit(emptyPreferences()) else throw it
-    }.map { p ->
+    private fun readSettings(p: Preferences) =
         Settings(Shelf.entries.find { it.name == p[defaultView] } ?: Shelf.All,
             Order.entries.find { it.name == p[sorting] } ?: Order.Title,
-            p[invert] ?: false, p[motion] ?: true, p[lastGame])
-    }
+            p[invert] ?: false, p[motion] ?: true, p[lastGame],
+            AudioSettings(p[effectsEnabled] ?: true, p[musicEnabled] ?: true,
+                Volume.entries.find { it.name == p[effectsVolume] } ?: Volume.Medium,
+                Volume.entries.find { it.name == p[musicVolume] } ?: Volume.Low))
+
+    private val preferences = context.settings.data.catch {
+        if (it is IOException) emit(emptyPreferences()) else throw it
+    }.map(::readSettings)
     val library = combine(packages.filterNotNull(), dao.observe(), preferences) { installed, saved, settings ->
         Library(reconcile(installed, saved), settings)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -58,12 +68,18 @@ class DeckModel(private val context: Application) : AndroidViewModel(context) {
         }
     }
 
-    fun configure(s: Settings) = viewModelScope.launch {
+    fun configure(change: (Settings) -> Settings) = viewModelScope.launch {
         context.settings.edit {
+            // Apply each input to the latest stored values, even between UI frames.
+            val s = change(readSettings(it))
             it[defaultView] = s.initial.name
             it[sorting] = s.order.name
             it[invert] = s.swap
             it[motion] = s.animate
+            it[effectsEnabled] = s.audio.effects
+            it[musicEnabled] = s.audio.music
+            it[effectsVolume] = s.audio.effectsVolume.name
+            it[musicVolume] = s.audio.musicVolume.name
         }
     }
 

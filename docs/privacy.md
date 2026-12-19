@@ -2,7 +2,7 @@
 
 [ReDeck](../README.md) · [Player guide](playing.md) · [Security reports](../SECURITY.md)
 
-ReDeck 0.1.0 runs on your device. It requires no account, includes no analytics service and requests no internet permission.
+ReDeck 0.1.1 runs on your device. It requires no account, includes no analytics service and requests no internet permission.
 
 ## What ReDeck reads
 
@@ -14,7 +14,7 @@ The [manifest](../app/src/main/AndroidManifest.xml) declares a launcher query. R
 
 ## What stays on the device
 
-ReDeck saves changes to your library, preferences and imported images. It records the most recent launch time per game launched through ReDeck. It doesn't monitor gameplay or read save files. Games you open run independently and have their own permissions.
+ReDeck saves changes to your library, preferences and imported images. It stores music and effect levels locally. Playback uses bundled files and requires no microphone access. It records the most recent launch time per game launched through ReDeck. It doesn't monitor gameplay or read save files. Games you open run independently and have their own permissions.
 
 | Action | Result |
 | --- | --- |

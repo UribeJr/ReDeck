@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 — Audio update
+
+- Hear distinct cues for navigation, shelf changes, confirmation, back, favorites and launching.
+- Change UI sound and music volume independently under **Start → Audio**. Each has a separate mute switch.
+- Listen to *Lofi Relaxing* by VelarioMusic in the music-enabled build. Playback pauses outside ReDeck and resumes when you return.
+- Keep preferences intact when changing multiple settings in quick succession.
+
 ## 0.1.0 — Initial development build, December 18, 2026
 
 ### Library and launch

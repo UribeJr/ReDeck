@@ -17,7 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 
 private enum class Page(val title: String) {
-    Home(""), Menu("Settings"), Library("Manage library"), Options("Game options"),
+    Home(""), Menu("Settings"), Audio("Audio"), Library("Manage library"), Options("Game options"),
     ArtMenu("Artwork"), Rename("Rename game"), About("About ReDeck")
 }
 private class Choice(val title: String, val value: String = "", val app: Installed? = null, val action: () -> Unit)
@@ -29,7 +29,8 @@ private val commands = listOf("Space", "Delete", "Clear", "Case", "Save")
 fun Deck(
     library: Library, controls: Controls, play: (String) -> Unit,
     edit: (String, (Customization) -> Customization) -> Unit,
-    configure: (Settings) -> Unit, artwork: (String, Art, Boolean) -> Unit, exit: () -> Unit
+    configure: ((Settings) -> Settings) -> Unit, artwork: (String, Art, Boolean) -> Unit, exit: () -> Unit,
+    sound: (Cue) -> Unit = {}, hasMusic: Boolean = false
 ) {
     val settings = library.settings
     var view by rememberSaveable { mutableStateOf(settings.initial) }
@@ -51,11 +52,21 @@ fun Deck(
     val confirm = if (settings.swap) "B" else "A"
     val cancel = if (settings.swap) "A" else "B"
 
+    val audio by rememberUpdatedState(settings.audio)
+    fun cue(effect: Cue) {
+        if (audio.effects) sound(effect)
+    }
     fun open(next: Page, row: Int = 0) { cursor = row; page = next }
+    fun enter(next: Page) {
+        cue(Cue.Confirm)
+        open(next)
+    }
     fun back() {
+        cue(Cue.Back)
         when (page) {
             Page.Home -> if (view != Shelf.All) view = Shelf.All else exit()
-            Page.About -> open(Page.Menu, 5)
+            Page.About -> open(Page.Menu, 6)
+            Page.Audio -> open(Page.Menu, 5)
             Page.Library -> open(Page.Home)
             Page.ArtMenu -> open(Page.Options, 1)
             Page.Rename -> open(Page.Options)
@@ -66,6 +77,7 @@ fun Deck(
 
     fun select(i: Int) {
         if (i in games.indices) {
+            if (i != currentIndex()) cue(Cue.Move)
             position = i
             selected = games[i].id
         }
@@ -73,6 +85,7 @@ fun Deck(
     LaunchedEffect(view, games) { select(currentIndex()) }
     fun switch(next: Shelf) {
         if (view != next) {
+            cue(Cue.Snap)
             position = 0
             view = next
         }
@@ -80,13 +93,18 @@ fun Deck(
     fun primary() {
         val game = currentGame()
         when {
-            game != null -> play(game.id)
-            view == Shelf.All -> open(Page.Library)
+            game != null -> { cue(Cue.Launch); play(game.id) }
+            view == Shelf.All -> enter(Page.Library)
             else -> switch(Shelf.All)
         }
     }
-    fun favorite() { currentGame()?.let { edit(it.id) { old -> old.copy(favorite = !old.favorite) } } }
-    fun options() { currentGame()?.let { target = it.id; open(Page.Options) } }
+    fun favorite() {
+        currentGame()?.let {
+            cue(if (it.info.favorite) Cue.Back else Cue.Favorite)
+            edit(it.id) { old -> old.copy(favorite = !old.favorite) }
+        }
+    }
+    fun options() { currentGame()?.let { target = it.id; enter(Page.Options) } }
 
     val item = library.apps.find { it.id == target }
     LaunchedEffect(item, page) {
@@ -98,16 +116,36 @@ fun Deck(
             Page.Menu -> {
                 add(Choice("Manage library", "${library.apps.count { it.visible }} games") { open(Page.Library) })
                 add(Choice("Default view", settings.initial.title) {
-                    configure(settings.copy(initial = Shelf.entries.cycle(settings.initial)))
+                    configure { it.copy(initial = Shelf.entries.cycle(it.initial)) }
                 })
                 add(Choice("Sort games", settings.order.title) {
-                    configure(settings.copy(order = Order.entries.cycle(settings.order)))
+                    configure { it.copy(order = Order.entries.cycle(it.order)) }
                 })
-                add(Choice("Confirm button", confirm) { configure(settings.copy(swap = !settings.swap)) })
+                add(Choice("Confirm button", confirm) { configure { it.copy(swap = !it.swap) } })
                 add(Choice("Animations", if (settings.animate) "On" else "Off") {
-                    configure(settings.copy(animate = !settings.animate))
+                    configure { it.copy(animate = !it.animate) }
                 })
+                add(Choice("Audio") { open(Page.Audio) })
                 add(Choice("About ReDeck") { open(Page.About) })
+            }
+            Page.Audio -> {
+                fun update(change: (AudioSettings) -> AudioSettings) {
+                    configure { it.copy(audio = change(it.audio)) }
+                }
+                add(Choice("UI sounds", if (audio.effects) "On" else "Off") {
+                    update { it.copy(effects = !it.effects) }
+                })
+                add(Choice("UI volume", audio.effectsVolume.name) {
+                    update { it.copy(effectsVolume = Volume.entries.cycle(it.effectsVolume)) }
+                })
+                if (hasMusic) {
+                    add(Choice("Background music", if (audio.music) "On" else "Off") {
+                        update { it.copy(music = !it.music) }
+                    })
+                    add(Choice("Music volume", audio.musicVolume.name) {
+                        update { it.copy(musicVolume = Volume.entries.cycle(it.musicVolume)) }
+                    })
+                }
             }
             Page.Library -> library.apps.forEach { entry ->
                 add(Choice(entry.app.label, if (entry.visible) "Added" else "+ Add", entry.app) {
@@ -134,7 +172,16 @@ fun Deck(
             else -> Unit
         }
     }
+    val currentRows by rememberUpdatedState(rows)
+    fun activate(row: Int) {
+        val choice = currentRows.getOrNull(row) ?: return
+        cursor = row
+        // Back supplies its own cue. Muting effects should be silent immediately.
+        if (page != Page.About && !(page == Page.Audio && row == 0)) cue(Cue.Confirm)
+        choice.action()
+    }
     fun type(i: Int) {
+        if (i != 44) cue(if (i == 41 || i == 42) Cue.Back else Cue.Move)
         cursor = i
         when (i) {
             40 -> if (draft.length < 80) draft += " "
@@ -144,7 +191,8 @@ fun Deck(
             44 -> {
                 val name = draft.trim().takeIf { it.isNotEmpty() && it != item?.app?.label }
                 edit(target) { it.copy(name = name) }
-                back()
+                cue(Cue.Confirm)
+                open(Page.Options)
             }
             else -> if (draft.length < 80) draft += if (upper) letters[i] else letters[i].lowercase()
         }
@@ -157,6 +205,7 @@ fun Deck(
             else -> raw
         }
         if (key == Press.Back) return back()
+        val before = cursor
         if (page == Page.Rename) {
             when (key) {
                 Press.Left -> cursor = (cursor - 1).coerceAtLeast(0)
@@ -179,8 +228,8 @@ fun Deck(
             when (key) {
                 Press.Up, Press.Previous -> cursor = (row - if (key == Press.Up) 1 else 6).coerceAtLeast(0)
                 Press.Down, Press.Next -> cursor = (row + if (key == Press.Down) 1 else 6).coerceIn(0, rows.lastIndex.coerceAtLeast(0))
-                Press.Enter -> rows.getOrNull(row)?.action?.invoke()
-                Press.Start -> open(Page.Home)
+                Press.Enter -> activate(row)
+                Press.Start -> { cue(Cue.Back); open(Page.Home) }
                 else -> Unit
             }
         } else when (key) {
@@ -191,9 +240,11 @@ fun Deck(
             Press.Enter -> primary()
             Press.X -> favorite()
             Press.Y -> options()
-            Press.Start -> open(Page.Menu)
+            Press.Start -> enter(Page.Menu)
             else -> Unit
         }
+        if (page == renderedPage && cursor != before &&
+            (key.direction || key == Press.Previous || key == Press.Next)) cue(Cue.Move)
     }
     SideEffect { controls.handle = ::handle }
     DisposableEffect(controls) { onDispose { controls.handle = {} } }
@@ -204,15 +255,16 @@ fun Deck(
             ProvideTextStyle(androidx.compose.ui.text.TextStyle(fontFamily = Manrope,
                 fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)) {
                 Home(games, view, index, settings.animate, confirm, ::select, ::switch, ::primary,
-                    ::favorite, ::options, { open(Page.Menu) }, { open(Page.Library) })
+                    ::favorite, ::options, { enter(Page.Menu) }, { enter(Page.Library) })
                 if (page != Page.Home) {
                     val subtitle = when (page) {
                         Page.Library -> if (rows.isEmpty()) "No launchable apps found." else "Select installed apps to add or hide."
                         Page.Options, Page.ArtMenu -> item?.title
-                        Page.About -> "Your games. One deck.\n\nVersion 0.1.0  •  Free and open source\nAll library data stays on this device."
+                        Page.Audio -> if (hasMusic) "Lofi Relaxing  •  VelarioMusic" else "No music bundled in this build."
+                        Page.About -> "Your games. One deck.\n\nVersion 0.1.1  •  Free and open source\nAll library data stays on this device."
                         else -> null
                     }
-                    Panel(page, subtitle, rows, active, confirm, cancel, ::back, { cursor = it }) {
+                    Panel(page, subtitle, rows, active, confirm, cancel, ::back, ::activate) {
                         Keyboard(draft, upper, cursor, ::type)
                     }
                 }
@@ -223,7 +275,7 @@ fun Deck(
 
 @Composable
 private fun Panel(page: Page, subtitle: String?, rows: List<Choice>, active: Int, confirm: String,
-                  cancel: String, back: () -> Unit, focus: (Int) -> Unit, keyboard: @Composable () -> Unit) {
+                  cancel: String, back: () -> Unit, activate: (Int) -> Unit, keyboard: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(.56f)).clickable(onClick = back))
     Column(Modifier.fillMaxHeight().width(if (page == Page.Rename) 500.dp else 365.dp)
         .background(Ink).padding(23.dp)) {
@@ -247,7 +299,7 @@ private fun Panel(page: Page, subtitle: String?, rows: List<Choice>, active: Int
                     val focused = i == active
                     Row(Modifier.fillMaxWidth().height(43.dp).clip(RoundedCornerShape(9.dp))
                         .background(if (focused) Mint else SurfaceColor)
-                        .clickable { focus(i); choice.action() }.padding(horizontal = 12.dp),
+                        .clickable { activate(i) }.padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         choice.app?.let { TileIcon(it, Modifier.size(29.dp)); Spacer(Modifier.width(10.dp)) }
                         Text(choice.title, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -257,7 +309,7 @@ private fun Panel(page: Page, subtitle: String?, rows: List<Choice>, active: Int
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (active >= 0) Hint(confirm, "Select") { rows[active].action() }
+                if (active >= 0) Hint(confirm, "Select") { activate(active) }
                 if (page == Page.Library) Text("L1 / R1   Page", color = Pale, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterVertically))
             }
         }

@@ -22,3 +22,6 @@ keystore.properties
 .externalNativeBuild/
 .cxx/
 captures/
+
+# Licensed music supplied locally for APK builds
+/app/src/main/assets/lofi.m4a

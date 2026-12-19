@@ -1,6 +1,6 @@
 # Set up your game library
 
-[ReDeck](../README.md) · [Find games](#find-games) · [Controls](#controls) · [Artwork](#artwork) · [Troubleshooting](#troubleshooting)
+[ReDeck](../README.md) · [Find games](#find-games) · [Controls](#controls) · [Audio](#sound-and-music) · [Artwork](#artwork) · [Troubleshooting](#troubleshooting)
 
 Start with ReDeck and at least one game installed in the same Android profile. See [Build and install](development.md) if you need an APK.
 
@@ -44,6 +44,14 @@ For touch input, swipe the shelf, tap a tile, then tap **Play**. Tap a shelf nam
 - **Recently played** always lists the latest launches first. Only launches through ReDeck count. Launching the same game again moves it to the front.
 - **Y → Rename game** changes the shelf title. Use **Clear** to replace the entire title, **Case** to switch letter case and **Start** to save. Choose **Restore original name** to undo the change.
 - **Start → Animations** toggles selection and backdrop transitions.
+
+## Sound and music
+
+Press **Start → Audio**. Select **UI sounds** or **Background music** to turn it on or off. The two switches work independently. Select the corresponding volume row to cycle through Low, Medium and High. ReDeck remembers each setting. Your device's media volume controls the overall output.
+
+The defaults are Medium for effects and Low for music. Listen for a light tick between games, a double snap when you change shelves and a short chime when you favorite a game. Holding a direction at the edge of a list stays silent.
+
+When the build includes music, it loops while you browse. It pauses when you launch a game or leave ReDeck. If another app is playing music, ReDeck lets it continue. To start the soundtrack manually, turn **Background music** off and back on. Builds without the optional track show only the UI sound controls.
 
 ## Artwork
 

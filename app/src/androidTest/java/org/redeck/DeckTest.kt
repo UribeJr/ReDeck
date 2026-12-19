@@ -18,6 +18,7 @@ class DeckTest {
     @get:Rule val compose = createComposeRule()
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
     private lateinit var pad: Controls
+    private val cues = mutableListOf<Cue>()
     private var launched: String? = null
     private val apps = listOf("Aster", "Boreal", "Coast").map {
         Installed("test.$it", it, true, 0)
@@ -31,7 +32,7 @@ class DeckTest {
                 state.value = state.value.copy(apps = state.value.apps.map {
                     if (it.id == id) it.copy(info = change(it.info)) else it
                 })
-            }, { state.value = state.value.copy(settings = it) }, { _, _, _ -> }, {})
+            }, { state.value = state.value.copy(settings = it(state.value.settings)) }, { _, _, _ -> }, {}, sound = { cues += it }, hasMusic = true)
         }
     }
 
@@ -40,6 +41,54 @@ class DeckTest {
             codes.forEach { assertTrue(pad.key(KeyEvent(KeyEvent.ACTION_DOWN, it))) }
         }
         compose.waitForIdle()
+    }
+
+    @Test fun onlyRealMovesMakeSoundAndTouchSharesControllerCues() {
+        render()
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        compose.onNodeWithText("All games").performClick()
+        compose.waitForIdle()
+        assertTrue(cues.isEmpty())
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        press(KeyEvent.KEYCODE_BUTTON_X)
+        compose.onNodeWithText("Favorites").performClick()
+        compose.waitForIdle()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        press(KeyEvent.KEYCODE_BUTTON_Y)
+        press(KeyEvent.KEYCODE_BUTTON_B)
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        assertEquals(listOf(Cue.Move, Cue.Favorite, Cue.Snap, Cue.Confirm, Cue.Back, Cue.Launch), cues)
+    }
+
+    @Test fun musicAndEffectsHaveIndependentControls() {
+        render()
+        press(KeyEvent.KEYCODE_BUTTON_START)
+        repeat(5) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        assertEquals(AudioSettings(), state.value.settings.audio)
+        compose.onNodeWithText("Background music").performClick()
+        compose.waitForIdle()
+        assertTrue(state.value.settings.audio.effects)
+        assertFalse(state.value.settings.audio.music)
+        compose.onNodeWithText("Music volume").performClick()
+        compose.waitForIdle()
+        assertEquals(Volume.Medium, state.value.settings.audio.musicVolume)
+        compose.onNodeWithText("UI volume").performClick()
+        compose.waitForIdle()
+        assertEquals(Volume.High, state.value.settings.audio.effectsVolume)
+        compose.onNodeWithText("UI sounds").performClick()
+        compose.waitForIdle()
+        cues.clear()
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.onNodeWithText("Background music").performClick()
+        compose.waitForIdle()
+        assertEquals(AudioSettings(effects = false, music = true, effectsVolume = Volume.High,
+            musicVolume = Volume.Medium), state.value.settings.audio)
+        compose.onNodeWithText("Off").assertIsDisplayed()
+        compose.onNodeWithText("High").assertIsDisplayed()
+        press(KeyEvent.KEYCODE_BUTTON_START)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_R1)
+        assertTrue(cues.isEmpty())
     }
 
     @Test fun rapidInputLaunchesFocusedGameAndHandlesRemoval() {

@@ -21,6 +21,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 class MainActivity : ComponentActivity() {
     private val model by viewModels<DeckModel>()
     private val controls = Controls()
+    private val audio by lazy { DeckAudio(applicationContext) }
+    private var resumed = false
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = model.refresh()
     }
@@ -28,7 +30,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
         setContent {
+            // ReDeck supplies one cue per action. Suppress Compose's platform tap click.
+            val view = androidx.compose.ui.platform.LocalView.current
+            DisposableEffect(view) {
+                val original = view.isSoundEffectsEnabled
+                view.isSoundEffectsEnabled = false
+                onDispose { view.isSoundEffectsEnabled = original }
+            }
             val library by model.library.collectAsStateWithLifecycle()
             var target by rememberSaveable { mutableStateOf("") }
             var slot by rememberSaveable { mutableStateOf(Art.Tile) }
@@ -38,6 +48,7 @@ class MainActivity : ComponentActivity() {
             }
             LaunchedEffect(model) { model.messages.collect { notice(it) } }
             library?.let {
+                SideEffect { audio.configure(it.settings.audio) }
                 Deck(it, controls, ::play, model::edit, model::configure,
                     artwork = { id, type, clear ->
                         if (clear) model.artwork(id, type, null)
@@ -50,7 +61,8 @@ class MainActivity : ComponentActivity() {
                                 notice("No image picker available")
                             }
                         }
-                    }, exit = { moveTaskToBack(true) })
+                    }, exit = { moveTaskToBack(true) },
+                    sound = audio::play, hasMusic = audio.hasMusic)
             }
         }
     }
@@ -61,10 +73,12 @@ class MainActivity : ComponentActivity() {
         controls.stop()
         try {
             val intent = packageManager.getLaunchIntentForPackage(id) ?: throw ActivityNotFoundException()
+            audio.foreground(false)
             startActivity(intent)
             model.played(id)
         } catch (e: RuntimeException) {
             if (e !is ActivityNotFoundException && e !is SecurityException) throw e
+            audio.foreground(resumed && hasWindowFocus())
             notice("Game unavailable. Refreshing library…")
             model.refresh()
         }
@@ -88,11 +102,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        resumed = true
+        audio.foreground(hasWindowFocus())
         model.refresh()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        audio.foreground(resumed && hasFocus)
         if (!hasFocus) controls.stop()
         else WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -100,7 +117,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onDestroy() {
+        audio.release()
+        super.onDestroy()
+    }
+
     override fun onPause() {
+        resumed = false
+        audio.foreground(false)
         controls.stop()
         super.onPause()
     }
