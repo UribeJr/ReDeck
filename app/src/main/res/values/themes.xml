@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.ReDeck" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0B0D10</item>
+        <item name="android:colorAccent">#68F5C0</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>

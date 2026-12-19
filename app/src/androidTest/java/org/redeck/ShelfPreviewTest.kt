@@ -1,0 +1,56 @@
+package org.redeck
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+
+/** The test APK owns all six sample tiles. No records are inserted in the user's library. */
+class ShelfPreviewTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun rendersLocalArtworkAndSwitchesTitles() {
+        val activity = compose.activity
+        val dir = File(activity.cacheDir, "preview").apply { mkdirs() }
+        val art = InstrumentationRegistry.getInstrumentation().context.assets.open("shelf.png").use {
+            BitmapFactory.decodeStream(it)
+        }
+        val titles = listOf("Cloudbound", "Drift Pass", "Emberling", "Flight Zero", "Foxblade", "High Meadow")
+        val games = titles.mapIndexed { i, title ->
+            val tile = File(dir, "tile$i.png")
+            val size = art.width / 3
+            val icon = Bitmap.createBitmap(art, i % 3 * size, i / 3 * size, size, size)
+            tile.outputStream().use { icon.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            val app = Installed("preview.$i", title, true, 0)
+            Game(app, Customization(app.id, tile = tile.path, favorite = i == 0))
+        }
+        art.recycle()
+        compose.runOnUiThread {
+            val window = activity.window
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
+        }
+        val pad = Controls()
+        val library = Library(games, Settings(animate = false))
+        compose.setContent { Deck(library, pad, {}, { _, _ -> }, {}, { _, _, _ -> }, {}) }
+        compose.onNodeWithText("Cloudbound").assertIsDisplayed()
+        // Wait for Coil's asynchronous decodes, outside Compose's idle tracking.
+        compose.waitUntil(10000) {
+            (coil.Coil.imageLoader(activity).memoryCache?.keys?.size ?: 0) >= games.size
+        }
+        compose.waitForIdle()
+        File(dir, "library.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.runOnIdle { pad.handle(Press.Right) }
+        compose.onNodeWithText("Drift Pass").assertIsDisplayed()
+    }
+}
