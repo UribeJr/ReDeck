@@ -2,7 +2,7 @@
 
 [ReDeck](../README.md) · [Player guide](playing.md) · [Security reports](../SECURITY.md)
 
-ReDeck 0.2.0 runs on your device. It requires no account, includes no analytics service and requests no internet permission.
+ReDeck runs on your device. It requires no account, includes no analytics service and requests no internet permission.
 
 ## What ReDeck reads
 
@@ -18,6 +18,7 @@ ReDeck saves changes to your library, preferences and imported images. It stores
 
 | Action | Result |
 | --- | --- |
+| Update ReDeck from a previous GitHub alpha | Preserves local data, including renamed games, artwork and settings. |
 | Hide a game | Removes its tile from all shelves. ReDeck retains the entry, including favorites and artwork. |
 | Remove or replace artwork | Removes the old private copy. Your original file stays where you put it. |
 | Uninstall a game | Removes it from the visible library. A later install under the same package name can reuse the saved settings. |

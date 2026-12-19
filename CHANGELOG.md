@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — Retro and softer sounds
+
+- Porcelain becomes Retro. A cobalt cartridge follows your selection on a cream shelf with navy, orange and gold accents.
+- Hear six softer cues as you browse, change shelves, confirm, go back, mark favorites and launch games.
+- Update in place to keep your library, artwork and preferences. A saved Porcelain selection opens in Retro automatically.
+
 ## 0.2.0 — Cartridge themes
 
 - Choose Graphite, Porcelain or Solo under **Start → Theme**. The selection saves locally.

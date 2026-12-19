@@ -45,9 +45,9 @@ Press **Start**, move down to **Theme** and press **A** to cycle through the thr
 
 ![Graphite with six cartridges and landscape artwork](library.png)
 
-**Porcelain** puts larger covers above the title on a light shelf. A blue line follows the raised cartridge.
+**Retro** raises the selected cartridge in cobalt blue against a cream shelf. An orange heart marks favorites and a gold button marks the primary action. If you used Porcelain, the update selects Retro for you.
 
-![Porcelain with Cloudbound lifted above the shelf](porcelain.png)
+![Retro with Cloudbound lifted above the shelf](retro.png)
 
 **Solo** shows a single large cartridge next to a strip of thumbnails. A mint frame follows your selection in the strip.
 
@@ -67,7 +67,7 @@ All three themes use the same games, favorites, logos and cover art. Switching t
 
 Press **Start → Audio**. Select **UI sounds** or **Background music** to turn it on or off. The two switches work independently. Select the corresponding volume row to cycle through Low, Medium and High. ReDeck remembers each setting. Your device's media volume controls the overall output.
 
-The defaults are Medium for effects and Low for music. Listen for a light tick between games, a double snap when you change shelves and a short chime when you favorite a game. Holding a direction at the edge of a list stays silent.
+The defaults are Medium for effects and Low for music. Listen for a soft tap between games, a lower single tap when you change shelves and a two-note chime when you favorite a game. Holding a direction at the edge of a list stays silent.
 
 When the build includes music, it loops while you browse. It pauses when you launch a game or leave ReDeck. If another app is playing music, ReDeck lets it continue. To start the soundtrack manually, turn **Background music** off and back on. Builds without the optional track show only the UI sound controls.
 

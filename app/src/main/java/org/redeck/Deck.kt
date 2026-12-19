@@ -264,7 +264,7 @@ fun Deck(
                         Page.Library -> if (rows.isEmpty()) "No launchable apps found." else "Select installed apps to add or hide."
                         Page.Options, Page.ArtMenu -> item?.title
                         Page.Audio -> if (hasMusic) "Lofi Relaxing  •  VelarioMusic" else "No music bundled in this build."
-                        Page.About -> "Your games. One deck.\n\nVersion 0.2.0  •  Free and open source\nAll library data stays on this device."
+                        Page.About -> "Your games. One deck.\n\nVersion 0.2.1  •  Free and open source\nAll library data stays on this device."
                         else -> null
                     }
                     Panel(page, subtitle, rows, active, confirm, cancel, ::back, ::activate) {

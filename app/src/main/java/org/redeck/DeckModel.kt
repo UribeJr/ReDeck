@@ -27,7 +27,14 @@ private val musicEnabled = booleanPreferencesKey("musicEnabled")
 private val effectsVolume = stringPreferencesKey("effectsVolume")
 private val musicVolume = stringPreferencesKey("musicVolume")
 
-enum class ShelfTheme { Graphite, Porcelain, Solo }
+enum class ShelfTheme {
+    Graphite, Retro, Solo;
+
+    companion object {
+        fun fromStored(name: String?): ShelfTheme =
+            if (name == "Porcelain") Retro else entries.find { it.name == name } ?: Graphite
+    }
+}
 
 data class Settings(val initial: Shelf = Shelf.All, val order: Order = Order.Title,
                     val swap: Boolean = false, val animate: Boolean = true, val last: String? = null,
@@ -45,7 +52,7 @@ class DeckModel(private val context: Application) : AndroidViewModel(context) {
             AudioSettings(p[effectsEnabled] ?: true, p[musicEnabled] ?: true,
                 Volume.entries.find { it.name == p[effectsVolume] } ?: Volume.Medium,
                 Volume.entries.find { it.name == p[musicVolume] } ?: Volume.Low),
-            ShelfTheme.entries.find { it.name == p[shelfTheme] } ?: ShelfTheme.Graphite)
+            ShelfTheme.fromStored(p[shelfTheme]))
 
     private val preferences = context.settings.data.catch {
         if (it is IOException) emit(emptyPreferences()) else throw it

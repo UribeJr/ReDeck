@@ -26,25 +26,28 @@ import java.util.Date
 
 @Composable
 private fun TopBar(theme: ShelfTheme, view: Shelf, switch: (Shelf) -> Unit) {
+    val retro = theme == ShelfTheme.Retro
     Box(Modifier.fillMaxWidth().height(65.dp).padding(horizontal = 34.dp)) {
+        if (retro) HorizontalDivider(Modifier.align(Alignment.BottomCenter), color = RetroNavy)
         Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
             Canvas(Modifier.size(24.dp)) {
                 val w = size.width
                 val h = size.height
-                fun layer(offset: Float, solid: Boolean) {
+                fun layer(offset: Float, color: Color) {
                     drawPath(Path().apply {
                         moveTo(0f, h * (.28f + offset))
                         lineTo(.5f*w, h * (.02f + offset))
                         lineTo(w, h * (.28f + offset))
                         lineTo(.5f*w, h * (.54f + offset))
                         close()
-                    }, if (solid) theme.accent else if (theme == ShelfTheme.Porcelain) Color.White else Ink)
+                    }, color)
                 }
-                layer(.43f, true)
-                layer(.36f, false)
-                layer(.215f, true)
-                layer(.145f, false)
-                layer(0f, true)
+                val gap = if (retro) RetroCream else Ink
+                layer(.43f, if (retro) RetroGold else theme.accent)
+                layer(.36f, gap)
+                layer(.215f, if (retro) RetroOrange else theme.accent)
+                layer(.145f, gap)
+                layer(0f, theme.accent)
             }
             Spacer(Modifier.width(8.dp))
             Text("ReDeck", fontSize = 20.sp, letterSpacing = (-.8).sp, fontWeight = FontWeight.ExtraBold)
@@ -55,9 +58,9 @@ private fun TopBar(theme: ShelfTheme, view: Shelf, switch: (Shelf) -> Unit) {
                 val current = view == tab
                 Box(Modifier.height(39.dp).clip(RoundedCornerShape(6.dp)).clickable { switch(tab) }
                     .padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                    Text(tab.title, fontSize = 14.sp, color = if (current) theme.foreground else theme.secondary,
+                    Text(tab.title, fontSize = 14.sp, color = if (!current) theme.secondary else if (retro) RetroBlue else theme.foreground,
                         fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal)
-                    if (current) Box(Modifier.align(Alignment.BottomCenter).width(22.dp).height(2.dp)
+                    if (current) Box(Modifier.align(Alignment.BottomCenter).width(if (retro) 50.dp else 22.dp).height(if (retro) 3.dp else 2.dp)
                         .background(theme.accent, CircleShape))
                 }
             }
@@ -112,8 +115,7 @@ fun Home(games: List<Game>, view: Shelf, index: Int, theme: ShelfTheme, animate:
     val graphite = theme == ShelfTheme.Graphite
     when (theme) {
         ShelfTheme.Graphite -> Backdrop(game, animate)
-        ShelfTheme.Porcelain -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-            listOf(Color(0xFFFAFAF8), Color(0xFFE6E6E2), Color(0xFFF2F2EF)))))
+        ShelfTheme.Retro -> Box(Modifier.fillMaxSize().background(RetroCream))
         ShelfTheme.Solo -> SoloBackdrop(game)
     }
     ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = FontFamily.SansSerif,
@@ -131,12 +133,19 @@ fun Home(games: List<Game>, view: Shelf, index: Int, theme: ShelfTheme, animate:
                     }
                     if (game != null) shelf()
                 }
-                ShelfTheme.Porcelain -> {
+                ShelfTheme.Retro -> {
                     shelf()
                     Row(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 33.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { Heading(game, view, theme) }
-                        if (game != null) Count(count, theme)
+                        Column(horizontalAlignment = Alignment.End) {
+                            RetroStripes()
+                            if (game != null) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(count, color = RetroBlue, fontFamily = FontFamily.Monospace,
+                                    fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
                 ShelfTheme.Solo -> {
@@ -158,9 +167,11 @@ fun Home(games: List<Game>, view: Shelf, index: Int, theme: ShelfTheme, animate:
                     }
                 }
             }
-            if (!graphite) HorizontalDivider(Modifier.padding(horizontal = 33.dp),
+            if (theme == ShelfTheme.Solo) HorizontalDivider(Modifier.padding(horizontal = 33.dp),
                 color = theme.foreground.copy(.15f))
-            Row(Modifier.fillMaxWidth().height(61.dp).padding(horizontal = 33.dp),
+            Row(Modifier.fillMaxWidth().height(61.dp)
+                .background(if (theme == ShelfTheme.Retro) RetroNavy else Color.Transparent)
+                .padding(horizontal = 33.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(23.dp)) {
                 if (game != null && graphite) {
                     Count(count, theme)
@@ -190,8 +201,12 @@ private fun Count(count: String, theme: ShelfTheme) {
 
 @Composable
 private fun Heading(game: Game?, view: Shelf, theme: ShelfTheme) {
-    val light = theme == ShelfTheme.Porcelain
-    val weight = if (theme == ShelfTheme.Graphite) FontWeight.Medium else FontWeight.Normal
+    val light = theme == ShelfTheme.Retro
+    val weight = when (theme) {
+        ShelfTheme.Graphite -> FontWeight.Medium
+        ShelfTheme.Retro -> FontWeight.Black
+        ShelfTheme.Solo -> FontWeight.Normal
+    }
     Column {
         if (game == null) {
             Text(when (view) {
@@ -212,7 +227,7 @@ private fun Heading(game: Game?, view: Shelf, theme: ShelfTheme) {
             Text("ANDROID", color = tag, fontWeight = FontWeight.Medium, fontSize = 12.sp, letterSpacing = 1.7.sp)
             if (game.info.favorite) {
                 Spacer(Modifier.width(9.dp))
-                Icon(Icons.Default.Favorite, "Favorite game", tint = tag, modifier = Modifier.size(13.dp))
+                Icon(Icons.Default.Favorite, "Favorite game", tint = if (light) RetroOrange else tag, modifier = Modifier.size(13.dp))
             }
         }
         Spacer(Modifier.height(5.dp))
@@ -235,14 +250,17 @@ private fun Heading(game: Game?, view: Shelf, theme: ShelfTheme) {
 @Composable
 fun Hint(button: String, label: String, theme: ShelfTheme = ShelfTheme.Graphite,
          highlighted: Boolean = false, action: () -> Unit) {
-    val key = if (theme == ShelfTheme.Porcelain) Color.White else Ink
+    val retro = theme == ShelfTheme.Retro
+    val key = if (retro) RetroNavy else Ink
+    val fill = if (!highlighted) Color.White else if (retro) RetroGold else theme.accent
     Row(Modifier.height(42.dp).clickable(onClick = action), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(19.dp).background(if (highlighted) theme.accent else theme.foreground, CircleShape),
+        Box(Modifier.size(19.dp).background(fill, CircleShape),
             Alignment.Center) {
             if (button == "≡") Icon(Icons.Default.Menu, null, tint = key, modifier = Modifier.size(13.dp))
             else Text(button, fontWeight = FontWeight.Bold, color = key, fontSize = 11.sp)
         }
         Spacer(Modifier.width(7.dp))
-        Text(label, color = theme.foreground, fontSize = if (highlighted) 15.sp else 13.sp)
+        Text(label, color = Color.White, fontSize = if (highlighted) 15.sp else 13.sp,
+            fontWeight = if (retro) FontWeight.Bold else FontWeight.Normal)
     }
 }

@@ -1,5 +1,5 @@
-"""Rebuild ReDeck's original UI cues with the Python standard library."""
-from math import exp, pi, sin, tanh
+"""ReDeck UI sounds. Run with Python 3 to rebuild six mono PCM cues."""
+from math import cos, exp, pi, sin
 from pathlib import Path
 import random
 import struct
@@ -9,45 +9,70 @@ OUT = Path(__file__).resolve().parents[1] / "app/src/main/res/raw"
 RATE = 48000
 
 
-def knock(t, pitch, color, rng):
-    # A short impact, an off-axis second contact and a damped wooden body.
-    if t < 0:
+def tone(t, hz, gain, rise, decay, bend=0, delay=0):
+    """Soft attack and exponential damping. Times in milliseconds."""
+    t -= delay
+    if t <= 0:
         return 0
-    phase = 2 * pi * pitch * (t + .0014 * (1 - exp(-t * 400)))
-    body = sin(phase) * exp(-t * 95) + .48 * sin(phase * 2.73) * exp(-t * 170)
-    grain = rng.uniform(-1, 1) * color * exp(-t * 480)
-    return (body + grain) * (1 - exp(-t * 8000))
+    env = (1 - exp(-t / rise)) ** 2 * exp(-t / decay)
+    phase = hz * (t + bend * 11 * (1 - exp(-t / 11))) / 1000
+    return gain * env * sin(2 * pi * phase)
 
 
-def bell(t, pitch):
-    if t < 0:
-        return 0
-    phase = 2 * pi * pitch * t
-    return (sin(phase) + .23 * sin(phase * 2.01)) * (1 - exp(-t * 500)) * exp(-t * 28)
-
-
-def cue(name, pitch, double, notes, level):
-    rng = random.Random(731)
+def cue(name, length, peak, partials, air):
+    rng = random.Random(526)
+    # A little band-limited friction under each tone keeps small speakers articulate.
+    noise = [0.] * 5
+    gains = [1 - exp(-2 * pi * freq / RATE) for freq in (2320, 2320, 2320, 2320, 785)]
     samples = []
-    length = .081 if not notes else notes[-1][0] + .18
-    for i in range(int(length * RATE)):
-        t = i / RATE
-        x = knock(t, pitch, .95, rng)
-        if double:
-            x += knock(t - .016, pitch * 1.46, 1.3, rng) * .83
-        x += sum(gain * bell(t - start, note) for start, note, gain in notes)
-        samples.append(tanh(x) * min(1, (length - t) / .012))
-    gain = level * 32767 / max(map(abs, samples))
+    for i in range(round(length * RATE / 1000)):
+        t = 1000 * i / RATE
+        x = rng.uniform(-1, 1)
+        for j, g in enumerate(gains):
+            noise[j] += (x - noise[j]) * g
+            x = noise[j]
+        grain = (noise[3] - noise[4]) * (1 - exp(-t / 2.8)) ** 2 * exp(-t / 11)
+        value = sum(tone(t, *p) for p in partials) + 1.25 * air * grain
+        # Ease the last few milliseconds to zero even on very short samples.
+        samples.append(value * (.5 - .5 * cos(pi * min(1, (length - t) / 16))))
+    scale = peak * 32767 / max(map(abs, samples))
     with wave.open(str(OUT / f"ui_{name}.wav"), "wb") as out:
         out.setparams((1, 2, RATE, 0, "NONE", "PCM"))
-        out.writeframes(struct.pack(f"<{len(samples)}h", *(round(x * gain) for x in samples)))
+        out.writeframes(struct.pack(f"<{len(samples)}h", *(round(x * scale) for x in samples)))
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    # Slightly inharmonic for the most repeated actions. No pitched sequence.
+    cue("move", 68, .377, [
+        (493, 1, 2.1, 9, .07), (853, .60, 1.7, 6.1, .03),
+        (1281, .20, 1.9, 4.7), (343, .48, 3.7, 10.8, .01, 1)
+    ], 1.12)
+    cue("snap", 98, .54, [
+        (364, 1, 3.3, 13, -.12), (638, .73, 2.2, 8, -.06),
+        (936, .39, 2, 7.3), (515, .49, 7, 16, -.11, 2)
+    ], 1.28)
+    # Opposite pitch contours and register distinguish forward from back.
+    cue("confirm", 126, .479, [
+        (587.33, 1, 3.2, 18, -.09), (293.66, .88, 3.8, 22, -.03),
+        (880, .31, 6, 21, -.04, 5), (1174.7, .09, 2, 10)
+    ], .8)
+    cue("back", 110, .431, [
+        (392, 1, 3.7, 17, .17), (588, .47, 3.2, 13, .12),
+        (261.63, .74, 6, 19, .06, 2), (820, .22, 2.7, 7)
+    ], .86)
+    # Only the favorite has a clearly separated glint.
+    cue("favorite", 184, .365, [
+        (659.25, .87, 4, 24, -.018), (329.63, .84, 4.6, 27),
+        (987.77, .43, 7, 26, -.02, 26), (1318.5, .12, 8, 22, 0, 27)
+    ], .48)
+    # One gently opening fifth, with no second strike.
+    cue("launch", 214, .484, [
+        (293.66, 1, 5, 36, -.07), (440, .80, 6, 34, -.05),
+        (587.33, .48, 13, 42, -.04, 6), (880, .28, 17, 38, 0, 10),
+        (1174.66, .08, 6, 18)
+    ], .88)
 
 
 if __name__ == "__main__":
-    OUT.mkdir(parents=True, exist_ok=True)
-    cue("move", 636, False, [], .64)
-    cue("snap", 470, True, [], .82)
-    cue("confirm", 510, False, [(.004, 784, .42), (.038, 1175, .28)], .75)
-    cue("back", 396, False, [(.006, 587, .41), (.035, 392, .30)], .72)
-    cue("favorite", 705, False, [(.001, 988, .35), (.05, 1319, .36), (.092, 1568, .26)], .70)
-    cue("launch", 335, True, [(.006, 392, .46), (.031, 587, .43), (.064, 784, .36)], .84)
+    main()

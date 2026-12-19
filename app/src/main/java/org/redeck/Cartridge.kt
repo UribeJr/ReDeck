@@ -23,10 +23,10 @@ import coil.compose.AsyncImage
 import java.io.File
 
 internal val ShelfTheme.accent get() =
-    if (this == ShelfTheme.Porcelain) Color(0xFF205BDD) else Color(0xFF79F1CB)
-internal val ShelfTheme.foreground get() = if (this == ShelfTheme.Porcelain) Ink else Color.White
+    if (this == ShelfTheme.Retro) RetroBlue else Color(0xFF79F1CB)
+internal val ShelfTheme.foreground get() = if (this == ShelfTheme.Retro) RetroNavy else Color.White
 internal val ShelfTheme.secondary get() =
-    if (this == ShelfTheme.Porcelain) Color(0xFF454A50) else Color(0xFFD7DBDD)
+    if (this == ShelfTheme.Retro) Color(0xFF52596C) else Color(0xFFD7DBDD)
 
 @Composable
 private fun Label(game: Game?, modifier: Modifier, theme: ShelfTheme) {
@@ -45,18 +45,19 @@ private fun Label(game: Game?, modifier: Modifier, theme: ShelfTheme) {
 // The shell artwork uses a 240 x 280 face with a transparent margin for the shadow.
 // Size the print and focus outline relative to the face so they scale as a unit.
 @Composable
-internal fun Cartridge(game: Game?, theme: ShelfTheme, width: Dp, outlined: Boolean = false) {
+internal fun Cartridge(game: Game?, theme: ShelfTheme, width: Dp, focused: Boolean = false) {
     val unit = width / 240
     val shell = when (theme) {
         ShelfTheme.Graphite -> R.drawable.cartridge_graphite
-        ShelfTheme.Porcelain -> R.drawable.cartridge_porcelain
+        ShelfTheme.Retro -> null
         ShelfTheme.Solo -> R.drawable.cartridge_solo
     }
     Box(Modifier.size(width, unit * 280), contentAlignment = Alignment.Center) {
-        Image(painterResource(shell), null, Modifier.requiredSize(unit * 288, unit * 330),
+        if (shell == null) RetroShell(focused)
+        else Image(painterResource(shell), null, Modifier.requiredSize(unit * 288, unit * 330),
             contentScale = ContentScale.FillBounds)
         Label(game, Modifier.offset(y = unit * 5).size(unit * 212).clip(RoundedCornerShape(unit * 5)), theme)
-        if (outlined) Canvas(Modifier.matchParentSize()) {
+        if (focused && shell != null) Canvas(Modifier.matchParentSize()) {
             val gap = 4.dp.toPx()
             val right = size.width + gap
             val bottom = size.height + gap
@@ -82,11 +83,11 @@ internal fun Cartridge(game: Game?, theme: ShelfTheme, width: Dp, outlined: Bool
 internal fun ShelfRow(games: List<Game>, index: Int, theme: ShelfTheme, animate: Boolean,
                       select: (Int) -> Unit, manage: () -> Unit) {
     val solo = theme == ShelfTheme.Solo
-    val light = theme == ShelfTheme.Porcelain
+    val light = theme == ShelfTheme.Retro
     val margin = if (solo) 6.dp else 33.dp
     val height = when (theme) {
         ShelfTheme.Graphite -> 164.dp
-        ShelfTheme.Porcelain -> 204.dp
+        ShelfTheme.Retro -> 204.dp
         ShelfTheme.Solo -> 78.dp
     }
     val scroll = rememberLazyListState()
@@ -95,12 +96,10 @@ internal fun ShelfRow(games: List<Game>, index: Int, theme: ShelfTheme, animate:
         if (animate) scroll.animateScrollToItem(anchor) else scroll.scrollToItem(anchor)
     }
     Box(Modifier.fillMaxWidth().height(height)) {
-        if (light) Box(Modifier.fillMaxWidth().height(9.dp).align(Alignment.BottomCenter)
-            .offset(y = (-26).dp).background(Brush.verticalGradient(listOf(
-                Color.Transparent, Color(0xFFB3B4B0), Color.White, Color.Transparent))))
+        if (light) RetroShelf(Modifier.matchParentSize())
         if (games.isEmpty()) {
             Box(Modifier.padding(start = margin, top = 11.dp).clickable(onClick = manage)) {
-                Cartridge(null, theme, 138.dp)
+                Cartridge(null, theme, 138.dp, focused = true)
             }
             Box(Modifier.align(Alignment.BottomStart).offset(margin, (-11).dp)
                 .size(138.dp, 4.dp).background(theme.accent, RoundedCornerShape(2.dp)))
@@ -132,7 +131,7 @@ internal fun ShelfRow(games: List<Game>, index: Int, theme: ShelfTheme, animate:
                     Box(item.width(width), Alignment.TopCenter) {
                         val top = if (light) 39.dp else 38.dp
                         Box(Modifier.offset { IntOffset(0, (top - 28.dp * lift).roundToPx()) }) {
-                            Cartridge(game, theme, width, focused && !light)
+                            Cartridge(game, theme, width, focused)
                         }
                         if (focused && light) Box(Modifier.align(Alignment.BottomCenter).offset(y = (-11).dp)
                             .fillMaxWidth().height(4.dp).background(theme.accent, RoundedCornerShape(2.dp)))

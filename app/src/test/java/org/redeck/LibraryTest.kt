@@ -8,6 +8,13 @@ class LibraryTest {
     private val b = Installed("b", "Beta", false, 3)
     private val c = Installed("c", "Crater", true, 1)
 
+    @Test fun savedThemesSurviveTheRetroRename() {
+        assertEquals(ShelfTheme.Retro, ShelfTheme.fromStored("Porcelain"))
+        for (theme in ShelfTheme.entries) assertEquals(theme, ShelfTheme.fromStored(theme.name))
+        assertEquals(ShelfTheme.Graphite, ShelfTheme.fromStored(null))
+        assertEquals(ShelfTheme.Graphite, ShelfTheme.fromStored("unknown"))
+    }
+
     @Test fun manualChoicesOverrideClassificationAndSurviveRescan() {
         val saved = listOf(Customization("a", included = false), Customization("b", included = true),
             Customization("gone", included = true, favorite = true))

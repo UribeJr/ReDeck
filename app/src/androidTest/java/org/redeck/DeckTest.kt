@@ -94,7 +94,7 @@ class DeckTest {
     @Test fun cyclingThemesPreservesFocusLaunchAndBack() {
         render()
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        for (theme in listOf(ShelfTheme.Porcelain, ShelfTheme.Solo, ShelfTheme.Graphite)) {
+        for (theme in listOf(ShelfTheme.Retro, ShelfTheme.Solo, ShelfTheme.Graphite)) {
             press(KeyEvent.KEYCODE_BUTTON_START)
             press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_BUTTON_A)
             compose.onNodeWithText(theme.name).assertIsDisplayed()
