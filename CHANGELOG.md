@@ -1,0 +1,21 @@
+# Changelog
+
+## 0.1.0 — Initial development build, December 18, 2026
+
+### Library and launch
+
+- Browse installed Android games on a landscape shelf and launch the selection with one press.
+- Add ports manually, hide games, rename entries and switch between All games, Favorites and Recently played.
+- Return to the selected title after leaving a game. Refresh the library when installed apps change.
+
+### Controls and presentation
+
+- Navigate by D-pad, analog stick or touch. Swap A and B, change the default shelf and sort order, or turn off animations.
+- Import a local background, tile and logo for each game. Use the app icon and tinted landscape when custom art is absent.
+- Save library preferences and customizations locally without an account.
+
+### Verification
+
+The first build passed three JVM tests and six Android tests. The Android 13 emulator also verified detection, launch, return and removal with a test package. Physical Retroid Pocket 4 Pro input and frame timing remain unverified.
+
+See the [build guide](docs/development.md) for installation and test instructions.

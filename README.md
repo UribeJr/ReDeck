@@ -1,0 +1,53 @@
+# ReDeck
+
+**Your games. One deck.**
+
+ReDeck brings your installed Android games, native ports, recompilations and decompilations together on one horizontal shelf. Move through the artwork with a controller and press **A** to play. When you return, the same game stays selected.
+
+![ReDeck on Android 13 with Cloudbound selected on a six-game shelf](docs/library.png)
+
+*Android 13 emulator, 1334 × 750. The six fictional games and their covers are test fixtures. Your shelf uses apps installed on your device.*
+
+[Player guide](docs/playing.md) · [Build and test](docs/development.md) · [Architecture](docs/architecture.md) · [Contribute](CONTRIBUTING.md)
+
+## Try ReDeck
+
+ReDeck runs in landscape on **Android 8.0 or newer**. It works offline without an account and leaves your Android Home app in place. You supply the games. ReDeck doesn't install APKs, load ROMs or emulate consoles.
+
+This repository contains the source for **0.1.0**. To build a test APK, [set up JDK 17 and the Android SDK](docs/development.md), then run these commands from the repository root with one authorized device connected.
+
+```sh
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+1. Open **ReDeck**. Games that Android recognizes appear automatically.
+2. Missing a port? Press **Start → Manage library**, select the app with **A**, then press **B** to return.
+3. Move left or right and press **A** to launch. On a touchscreen, tap a tile and then **Play**.
+
+## Make the shelf yours
+
+| Control | Action |
+| --- | --- |
+| D-pad or left stick | Browse games and menus |
+| A / B | Play or confirm / go back |
+| X | Add or remove a favorite |
+| Y | Rename, change artwork or hide the selected game |
+| L1 / R1 | Switch between All games, Favorites and Recently played |
+| Start | Open settings and library management |
+
+Use **Start → Confirm button** to swap A and B. See the [player guide](docs/playing.md) for artwork sizes, sorting, troubleshooting and touch controls.
+
+## Project status
+
+The primary hardware target is the **Retroid Pocket 4 Pro**. The Android 13 emulator covers library detection, launching, returning, controller navigation and persistence. Physical controller behavior and sustained frame timing still need verification on the handheld. The [device checklist](docs/development.md#check-a-handheld) explains how to help.
+
+- [Privacy and local storage](docs/privacy.md) explains what ReDeck reads and what happens when you uninstall a game.
+- [Architecture](docs/architecture.md) follows a game from Android's launcher query to the shelf.
+- [Contributing](CONTRIBUTING.md) covers bug reports, code changes and testing.
+- [Security](SECURITY.md) explains how to report sensitive issues privately.
+- [Changelog](CHANGELOG.md) lists the features in the first build.
+
+## License
+
+ReDeck source uses the [Apache License 2.0](LICENSE). Manrope ships under the [SIL Open Font License 1.1](app/src/main/assets/Manrope-LICENSE.txt). The landscape and fictional test covers were generated for this project.
