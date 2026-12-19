@@ -2,10 +2,8 @@ package org.redeck
 
 import android.os.BatteryManager
 import android.text.format.DateFormat
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -18,7 +16,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import coil.compose.AsyncImage
@@ -27,38 +25,7 @@ import java.io.File
 import java.util.Date
 
 @Composable
-fun Home(games: List<Game>, view: Shelf, index: Int, animate: Boolean, confirm: String,
-         select: (Int) -> Unit, switch: (Shelf) -> Unit, primary: () -> Unit,
-         favorite: () -> Unit, options: () -> Unit, menu: () -> Unit, manage: () -> Unit) {
-    val game = games.getOrNull(index)
-    Backdrop(game, animate)
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
-        TopBar(view, switch)
-        Column(Modifier.weight(1f).padding(horizontal = 36.dp).width(405.dp),
-            verticalArrangement = Arrangement.Center) {
-            if (game == null) Welcome(view, primary)
-            else Hero(game, primary)
-        }
-        if (game != null) ShelfRow(games, index, animate, select, manage)
-        Row(Modifier.fillMaxWidth().height(55.dp).padding(horizontal = 36.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(19.dp)) {
-            if (game != null) {
-                Text("${index + 1}  /  ${games.size}", color = Pale, fontSize = 12.sp)
-            }
-            Spacer(Modifier.weight(1f))
-            if (game != null) {
-                Hint(confirm, "Play", primary)
-                Hint("X", if (game.info.favorite) "Unfavorite" else "Favorite", favorite)
-                Hint("Y", "Options", options)
-            } else Hint(confirm, "Select", primary)
-            Hint("≡", "Menu", menu)
-        }
-    }
-}
-
-@Composable
-private fun TopBar(view: Shelf, switch: (Shelf) -> Unit) {
+private fun TopBar(theme: ShelfTheme, view: Shelf, switch: (Shelf) -> Unit) {
     Box(Modifier.fillMaxWidth().height(65.dp).padding(horizontal = 34.dp)) {
         Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
             Canvas(Modifier.size(24.dp)) {
@@ -71,7 +38,7 @@ private fun TopBar(view: Shelf, switch: (Shelf) -> Unit) {
                         lineTo(w, h * (.28f + offset))
                         lineTo(.5f*w, h * (.54f + offset))
                         close()
-                    }, if (solid) Mint else Ink)
+                    }, if (solid) theme.accent else if (theme == ShelfTheme.Porcelain) Color.White else Ink)
                 }
                 layer(.43f, true)
                 layer(.36f, false)
@@ -83,25 +50,25 @@ private fun TopBar(view: Shelf, switch: (Shelf) -> Unit) {
             Text("ReDeck", fontSize = 20.sp, letterSpacing = (-.8).sp, fontWeight = FontWeight.ExtraBold)
         }
         Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
-            Shoulder("L1") { switch(Shelf.entries[(view.ordinal + 2) % 3]) }
+            Shoulder(theme.secondary, "L1") { switch(Shelf.entries[(view.ordinal + 2) % 3]) }
             Shelf.entries.forEach { tab ->
                 val current = view == tab
                 Box(Modifier.height(39.dp).clip(RoundedCornerShape(6.dp)).clickable { switch(tab) }
                     .padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                    Text(tab.title, fontSize = 13.sp, color = if (current) Color.White else Pale,
-                        fontWeight = if (current) FontWeight.ExtraBold else FontWeight.Medium)
+                    Text(tab.title, fontSize = 14.sp, color = if (current) theme.foreground else theme.secondary,
+                        fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal)
                     if (current) Box(Modifier.align(Alignment.BottomCenter).width(22.dp).height(2.dp)
-                        .background(Mint, CircleShape))
+                        .background(theme.accent, CircleShape))
                 }
             }
-            Shoulder("R1") { switch(Shelf.entries[(view.ordinal + 1) % 3]) }
+            Shoulder(theme.secondary, "R1") { switch(Shelf.entries[(view.ordinal + 1) % 3]) }
         }
-        Status(Modifier.align(Alignment.CenterEnd))
+        Status(theme.foreground, Modifier.align(Alignment.CenterEnd))
     }
 }
 
 @Composable
-private fun Status(modifier: Modifier) {
+private fun Status(color: Color, modifier: Modifier) {
     val context = LocalContext.current
     val status by produceState("" to -1) {
         val battery = context.getSystemService(BatteryManager::class.java)
@@ -112,17 +79,17 @@ private fun Status(modifier: Modifier) {
         }
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(status.first, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(status.first, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         if (status.second in 0..100) {
             Spacer(Modifier.width(11.dp))
             Canvas(Modifier.size(21.dp, 11.dp).semantics { contentDescription = "${status.second}% battery" }) {
                 val h = size.height
                 val w = size.width * .9f
                 val pad = h * .21f
-                drawRoundRect(Color.White, size = Size(w, h), cornerRadius = CornerRadius(pad),
+                drawRoundRect(color, size = Size(w, h), cornerRadius = CornerRadius(pad),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(h * .1f))
-                drawRect(Color.White, Offset(w + h * .13f, h * .3f), Size(h * .12f, h * .4f))
-                drawRect(if (status.second < 15) Color.Red else Color.White, Offset(pad, pad),
+                drawRect(color, Offset(w + h * .13f, h * .3f), Size(h * .12f, h * .4f))
+                drawRect(if (status.second < 15) Color.Red else color, Offset(pad, pad),
                     Size((w - 2 * pad) * status.second / 100, h - 2 * pad))
             }
         }
@@ -130,108 +97,152 @@ private fun Status(modifier: Modifier) {
 }
 
 @Composable
-private fun Shoulder(label: String, click: () -> Unit) {
+private fun Shoulder(secondary: Color, label: String, click: () -> Unit) {
     Box(Modifier.clickable(onClick = click).padding(5.dp)
-        .border(1.dp, Pale.copy(.72f), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp)) {
-        Text(label, color = Pale, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        .border(1.dp, secondary.copy(.72f), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp)) {
+        Text(label, color = secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-private fun Welcome(view: Shelf, primary: () -> Unit) {
-    val all = view == Shelf.All
-    Text(when (view) {
-        Shelf.All -> "Your games.\nOne deck."
-        Shelf.Favorites -> "No favorites yet"
-        Shelf.Recent -> "No recent games"
-    }, fontWeight = FontWeight.ExtraBold, fontSize = if (all) 47.sp else 36.sp,
-        lineHeight = 50.sp, letterSpacing = (-1.8).sp)
-    Spacer(Modifier.height(14.dp))
-    Text(when (view) {
-        Shelf.All -> "Choose installed games and ports for your library."
-        Shelf.Favorites -> "Press X on a game to keep it here."
-        Shelf.Recent -> "Games you launch from ReDeck will appear here."
-    }, fontSize = 14.sp, color = Pale)
-    Spacer(Modifier.height(24.dp))
-    Action(if (all) "Manage library" else "All games", primary)
-}
-
-@Composable
-private fun Hero(game: Game, primary: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("ANDROID", color = Mint, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp, letterSpacing = 2.sp)
-        if (game.info.favorite) {
-            Spacer(Modifier.width(9.dp))
-            Icon(Icons.Default.Favorite, "Favorite game", tint = Mint, modifier = Modifier.size(13.dp))
+fun Home(games: List<Game>, view: Shelf, index: Int, theme: ShelfTheme, animate: Boolean, confirm: String,
+         select: (Int) -> Unit, switch: (Shelf) -> Unit, primary: () -> Unit,
+         favorite: () -> Unit, options: () -> Unit, menu: () -> Unit, manage: () -> Unit) {
+    val game = games.getOrNull(index)
+    val graphite = theme == ShelfTheme.Graphite
+    when (theme) {
+        ShelfTheme.Graphite -> Backdrop(game, animate)
+        ShelfTheme.Porcelain -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+            listOf(Color(0xFFFAFAF8), Color(0xFFE6E6E2), Color(0xFFF2F2EF)))))
+        ShelfTheme.Solo -> SoloBackdrop(game)
+    }
+    ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Normal, color = theme.foreground)) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+            TopBar(theme, view, switch)
+            val count = (index + 1).toString().padStart(2, '0') + "  /  " + games.size.toString().padStart(2, '0')
+            val shelf: @Composable () -> Unit = {
+                ShelfRow(games, index, theme, animate, select, if (game == null) primary else manage)
+            }
+            when (theme) {
+                ShelfTheme.Graphite -> {
+                    Box(Modifier.weight(1f).padding(start = 33.dp).width(378.dp), Alignment.CenterStart) {
+                        Heading(game, view, theme)
+                    }
+                    if (game != null) shelf()
+                }
+                ShelfTheme.Porcelain -> {
+                    shelf()
+                    Row(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 33.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { Heading(game, view, theme) }
+                        if (game != null) Count(count, theme)
+                    }
+                }
+                ShelfTheme.Solo -> {
+                    Row(Modifier.fillMaxWidth().weight(1f).padding(start = 49.dp, end = 27.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Box(if (game == null) Modifier.clickable(onClick = primary) else Modifier) {
+                            Cartridge(game, theme, 234.dp)
+                        }
+                        Spacer(Modifier.width(52.dp))
+                        Column(Modifier.weight(1f)) {
+                            Box(Modifier.padding(horizontal = 6.dp)) { Heading(game, view, theme) }
+                            if (game != null) {
+                                Box(Modifier.align(Alignment.End).padding(top = 18.dp, end = 6.dp)) {
+                                    Count(count, theme)
+                                }
+                                shelf()
+                            }
+                        }
+                    }
+                }
+            }
+            if (!graphite) HorizontalDivider(Modifier.padding(horizontal = 33.dp),
+                color = theme.foreground.copy(.15f))
+            Row(Modifier.fillMaxWidth().height(61.dp).padding(horizontal = 33.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(23.dp)) {
+                if (game != null && graphite) {
+                    Count(count, theme)
+                    Spacer(Modifier.weight(1f))
+                }
+                val action = when {
+                    game != null -> "Play"
+                    view == Shelf.All -> "Manage library"
+                    else -> "All games"
+                }
+                Hint(confirm, action, theme, true, primary)
+                if (!graphite || game == null) Spacer(Modifier.weight(1f))
+                if (game != null) {
+                    Hint("X", if (game.info.favorite) "Unfavorite" else "Favorite", theme, action = favorite)
+                    Hint("Y", "Options", theme, action = options)
+                }
+                Hint("≡", "Menu", theme, action = menu)
+            }
         }
     }
-    Spacer(Modifier.height(6.dp))
-    if (game.info.logo != null) {
-        AsyncImage(File(game.info.logo), game.title, Modifier.width(300.dp).height(82.dp),
-            alignment = Alignment.CenterStart, contentScale = ContentScale.Fit)
-    } else {
-        val size = when {
-            game.title.length < 16 -> 43
-            game.title.length < 32 -> 35
-            else -> 27
+}
+
+@Composable
+private fun Count(count: String, theme: ShelfTheme) {
+    Text(count, color = theme.secondary, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+}
+
+@Composable
+private fun Heading(game: Game?, view: Shelf, theme: ShelfTheme) {
+    val light = theme == ShelfTheme.Porcelain
+    val weight = if (theme == ShelfTheme.Graphite) FontWeight.Medium else FontWeight.Normal
+    Column {
+        if (game == null) {
+            Text(when (view) {
+                Shelf.All -> if (theme == ShelfTheme.Graphite) "Your games.\nOne deck." else "Your first game"
+                Shelf.Favorites -> "No favorites yet"
+                Shelf.Recent -> "No recent games"
+            }, fontWeight = weight, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-1.4).sp)
+            Spacer(Modifier.height(9.dp))
+            Text(when (view) {
+                Shelf.All -> "Choose installed games to fill your shelf."
+                Shelf.Favorites -> "Press X on a game to keep it here."
+                Shelf.Recent -> "Games you launch from ReDeck will appear here."
+            }, fontSize = 15.sp, color = theme.secondary)
+            return@Column
         }
-        Text(game.title, fontSize = size.sp, lineHeight = (size + 4).sp, fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-1).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val tag = if (light) theme.secondary else theme.accent
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("ANDROID", color = tag, fontWeight = FontWeight.Medium, fontSize = 12.sp, letterSpacing = 1.7.sp)
+            if (game.info.favorite) {
+                Spacer(Modifier.width(9.dp))
+                Icon(Icons.Default.Favorite, "Favorite game", tint = tag, modifier = Modifier.size(13.dp))
+            }
+        }
+        Spacer(Modifier.height(5.dp))
+        if (game.info.logo != null) {
+            AsyncImage(File(game.info.logo), game.title, Modifier.width(300.dp).height(68.dp),
+                alignment = Alignment.CenterStart, contentScale = ContentScale.Fit)
+        } else {
+            val size = when {
+                game.title.length < 16 -> if (light) 42 else 46
+                game.title.length < 32 -> 32
+                else -> 25
+            }
+            Text(game.title, fontSize = size.sp, lineHeight = (size + 3).sp, fontWeight = weight,
+                fontFamily = if (theme == ShelfTheme.Solo) Manrope else FontFamily.SansSerif,
+                letterSpacing = if (theme == ShelfTheme.Solo) (-.012).em else (-.028).em, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
     }
-    Spacer(Modifier.height(18.dp))
-    Action("Play", primary)
 }
 
 @Composable
-private fun Action(title: String, primary: () -> Unit) {
-    Row(Modifier.height(40.dp).clip(CircleShape).background(Mint).clickable(onClick = primary)
-        .padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(if (title == "Manage library") Icons.Default.Add else Icons.Default.PlayArrow,
-            null, tint = Ink, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(title, color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-    }
-}
-
-@Composable
-fun Hint(button: String, label: String, action: () -> Unit) {
-    Row(Modifier.height(38.dp).clickable(onClick = action), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(19.dp).background(Color.White.copy(.93f), CircleShape), Alignment.Center) {
-            if (button == "≡") Icon(Icons.Default.Menu, null, tint = Ink, modifier = Modifier.size(13.dp))
-            else Text(button, fontWeight = FontWeight.ExtraBold, color = Ink, fontSize = 11.sp)
+fun Hint(button: String, label: String, theme: ShelfTheme = ShelfTheme.Graphite,
+         highlighted: Boolean = false, action: () -> Unit) {
+    val key = if (theme == ShelfTheme.Porcelain) Color.White else Ink
+    Row(Modifier.height(42.dp).clickable(onClick = action), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(19.dp).background(if (highlighted) theme.accent else theme.foreground, CircleShape),
+            Alignment.Center) {
+            if (button == "≡") Icon(Icons.Default.Menu, null, tint = key, modifier = Modifier.size(13.dp))
+            else Text(button, fontWeight = FontWeight.Bold, color = key, fontSize = 11.sp)
         }
         Spacer(Modifier.width(7.dp))
-        Text(label, fontSize = 12.sp, color = Color.White)
-    }
-}
-
-@Composable
-private fun ShelfRow(games: List<Game>, index: Int, animate: Boolean, select: (Int) -> Unit, manage: () -> Unit) {
-    val scroll = rememberLazyListState()
-    LaunchedEffect(index, games.size) {
-        val anchor = (index - 1).coerceAtLeast(0)
-        if (animate) scroll.animateScrollToItem(anchor) else scroll.scrollToItem(anchor)
-    }
-    LazyRow(state = scroll, contentPadding = PaddingValues(horizontal = 30.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        itemsIndexed(games, key = { _, game -> game.id }) { i, game ->
-            val focused = i == index
-            val scale by animateFloatAsState(if (focused) 1.05f else .94f, tween(if (animate) 150 else 0), label = "Tile")
-            Box(Modifier.size(94.dp).scale(scale).clip(RoundedCornerShape(15.dp))
-                .semantics { selected = focused; contentDescription = game.title }
-                .clickable { select(i) }
-                .then(if (focused) Modifier.border(2.dp, Mint, RoundedCornerShape(15.dp)) else Modifier)
-                .padding(5.dp).clip(RoundedCornerShape(11.dp)).background(SurfaceColor)) {
-                if (game.info.tile == null) TileIcon(game.app, Modifier.fillMaxSize())
-                else AsyncImage(File(game.info.tile), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                if (!focused) Box(Modifier.fillMaxSize().background(Ink.copy(.2f)))
-            }
-        }
-        item {
-            Box(Modifier.padding(5.dp).size(78.dp).clip(RoundedCornerShape(11.dp))
-                .background(Color.White.copy(.08f)).clickable(onClick = manage), Alignment.Center) {
-                Icon(Icons.Default.Add, "Manage library", tint = Pale, modifier = Modifier.size(28.dp))
-            }
-        }
+        Text(label, color = theme.foreground, fontSize = if (highlighted) 15.sp else 13.sp)
     }
 }

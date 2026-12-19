@@ -88,3 +88,13 @@ fun Backdrop(game: Game?, animate: Boolean) {
         0f to Ink.copy(.88f), .22f to Color.Transparent, .49f to Color.Transparent,
         .85f to Ink.copy(.9f), 1f to Ink)))
 }
+
+@Composable
+fun SoloBackdrop(game: Game?) {
+    val tint = game?.let { icon(it.app)?.tint } ?: Color(0xFF63BACB)
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(Brush.radialGradient(listOf(lerp(Ink, tint, .24f), Ink),
+            center = androidx.compose.ui.geometry.Offset(size.width * .2f, size.height * .44f),
+            radius = size.height * .92f))
+    }
+}

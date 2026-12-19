@@ -3,6 +3,7 @@ package org.redeck
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -39,18 +40,30 @@ class ShelfPreviewTest {
             WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
         }
         val pad = Controls()
-        val library = Library(games, Settings(animate = false))
-        compose.setContent { Deck(library, pad, {}, { _, _ -> }, {}, { _, _, _ -> }, {}) }
+        val library = mutableStateOf(Library(games, Settings(animate = false)))
+        compose.setContent { Deck(library.value, pad, {}, { _, _ -> }, {}, { _, _, _ -> }, {}) }
         compose.onNodeWithText("Cloudbound").assertIsDisplayed()
         // Wait for Coil's asynchronous decodes, outside Compose's idle tracking.
         compose.waitUntil(10000) {
             (coil.Coil.imageLoader(activity).memoryCache?.keys?.size ?: 0) >= games.size
         }
-        compose.waitForIdle()
-        File(dir, "library.png").outputStream().use {
-            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        fun capture(name: String) {
+            compose.waitForIdle()
+            File(dir, "$name.png").outputStream().use {
+                compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
         }
-        compose.runOnIdle { pad.handle(Press.Right) }
-        compose.onNodeWithText("Drift Pass").assertIsDisplayed()
+        for (theme in ShelfTheme.entries) {
+            compose.runOnIdle { library.value = Library(games, Settings(theme = theme, animate = false)) }
+            compose.onNodeWithText("Cloudbound").assertIsDisplayed()
+            capture(theme.name)
+            compose.runOnIdle { pad.handle(Press.Right) }
+            compose.onNodeWithText("Drift Pass").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Drift Pass").assertIsSelected().assertIsDisplayed()
+            compose.runOnIdle { pad.handle(Press.Left) }
+            compose.runOnIdle { library.value = library.value.copy(apps = emptyList()) }
+            compose.onNodeWithText("Manage library").assertIsDisplayed()
+            capture(theme.name + "Empty")
+        }
     }
 }

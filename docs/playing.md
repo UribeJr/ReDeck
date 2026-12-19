@@ -37,6 +37,24 @@ These are the defaults. Button hints at the bottom of the screen respond to touc
 
 For touch input, swipe the shelf, tap a tile, then tap **Play**. Tap a shelf name to switch views. Tap **Menu** to change settings.
 
+## Choose a theme
+
+Press **Start**, move down to **Theme** and press **A** to cycle through the three layouts. Press **B** to return. On a touchscreen, tap **Menu** and then the **Theme** row. The choice saves automatically.
+
+**Graphite** is the default. The selected cartridge rises above the row with a mint outline. This theme shows custom backgrounds.
+
+![Graphite with six cartridges and landscape artwork](library.png)
+
+**Porcelain** puts larger covers above the title on a light shelf. A blue line follows the raised cartridge.
+
+![Porcelain with Cloudbound lifted above the shelf](porcelain.png)
+
+**Solo** shows a single large cartridge next to a strip of thumbnails. A mint frame follows your selection in the strip.
+
+![Solo with a large cartridge beside the title and browsing strip](solo.png)
+
+All three themes use the same games, favorites, logos and cover art. Switching themes keeps your custom backgrounds saved.
+
 ## Organize games
 
 - **Start → Default view** sets the shelf for a fresh start. The default is **All games**.
@@ -59,11 +77,11 @@ Select a game, press **Y → Artwork**, choose a slot, then select a local image
 
 | Slot | Suggested dimensions | How it appears |
 | --- | --- | --- |
-| Background | 1920 × 1080 | Fills the screen. Keep the focal point toward the right so the game title stays readable. |
-| Shelf artwork | 600 × 600 | Fills a square tile with rounded corners. |
+| Background | 1920 × 1080 | Fills the screen in Graphite. Keep the focal point toward the right so the game title stays readable. |
+| Shelf artwork | 600 × 600 | Fills the cartridge label and Solo thumbnail. |
 | Game logo | 800 × 400 | Replaces the text title. A transparent PNG works well. |
 
-Use a supported image up to 32 MiB and 16,384 pixels per side. A game without custom art uses its app icon, a tinted landscape and its title.
+Use a supported image up to 32 MiB and 16,384 pixels per side. A game without custom art uses its app icon and title. Graphite also tints the default landscape.
 
 ## Troubleshooting
 

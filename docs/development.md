@@ -56,7 +56,7 @@ Use a dedicated emulator or test device for Android tests. Gradle installs and r
 
 The [Android tests](../app/src/androidTest/java/org/redeck) exercise rapid directional input, changing shelves before launch, swapped buttons, renaming, hiding, manual inclusion, artwork and database persistence. The screenshot fixture uses six fictional games. It never inserts those entries into the real library.
 
-Version 0.1.1 has three JVM tests and eight Android tests, including checks for cue timing and independent sound settings. The reference emulator uses Android 13, a 1334 × 750 landscape display and 320 dpi. A successful run ends with `BUILD SUCCESSFUL`.
+Version 0.2.0 has three JVM tests and nine Android tests, including checks for controller focus across themes, cue timing and independent sound settings. The reference emulator uses Android 13, a 1334 × 750 landscape display and 320 dpi. A successful run ends with `BUILD SUCCESSFUL`.
 
 ## Check a handheld
 
@@ -80,7 +80,7 @@ Record the refresh rate, frame count and janky frames. Compare runs on the same 
 
 The six original UI sounds ship as short mono WAV files. To regenerate them, run `python3 tools/synthesize_ui.py` from the repository root.
 
-The optional soundtrack in the 0.1.1 alpha APK is *Lofi Relaxing* by VelarioMusic (Pixabay track 598427). The track is separate from the Apache-licensed source. The repository omits the recording. Source builds work without it and hide the music controls.
+The optional soundtrack in the 0.2.0 alpha APK is *Lofi Relaxing* by VelarioMusic (Pixabay track 598427). The track is separate from the Apache-licensed source. The repository omits the recording. Source builds work without it and hide the music controls.
 
 To include the same track, obtain a licensed copy, confirm the terms for your distribution and place the AAC audio in `app/src/main/assets/lofi.m4a` before building. This file is ignored by Git. If you substitute another recording, update the credit in `Deck.kt` as well. Verify both mute switches after a cold start. Launch a game to check music pauses and return to check it resumes.
 

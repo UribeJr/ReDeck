@@ -18,6 +18,7 @@ private val Context.settings by preferencesDataStore("settings")
 private val defaultView = stringPreferencesKey("view")
 private val sorting = stringPreferencesKey("sorting")
 private val invert = booleanPreferencesKey("invert")
+private val shelfTheme = stringPreferencesKey("theme")
 private val motion = booleanPreferencesKey("motion")
 private val lastGame = stringPreferencesKey("lastGame")
 
@@ -26,9 +27,11 @@ private val musicEnabled = booleanPreferencesKey("musicEnabled")
 private val effectsVolume = stringPreferencesKey("effectsVolume")
 private val musicVolume = stringPreferencesKey("musicVolume")
 
+enum class ShelfTheme { Graphite, Porcelain, Solo }
+
 data class Settings(val initial: Shelf = Shelf.All, val order: Order = Order.Title,
                     val swap: Boolean = false, val animate: Boolean = true, val last: String? = null,
-                    val audio: AudioSettings = AudioSettings())
+                    val audio: AudioSettings = AudioSettings(), val theme: ShelfTheme = ShelfTheme.Graphite)
 data class Library(val apps: List<Game>, val settings: Settings)
 
 class DeckModel(private val context: Application) : AndroidViewModel(context) {
@@ -41,7 +44,8 @@ class DeckModel(private val context: Application) : AndroidViewModel(context) {
             p[invert] ?: false, p[motion] ?: true, p[lastGame],
             AudioSettings(p[effectsEnabled] ?: true, p[musicEnabled] ?: true,
                 Volume.entries.find { it.name == p[effectsVolume] } ?: Volume.Medium,
-                Volume.entries.find { it.name == p[musicVolume] } ?: Volume.Low))
+                Volume.entries.find { it.name == p[musicVolume] } ?: Volume.Low),
+            ShelfTheme.entries.find { it.name == p[shelfTheme] } ?: ShelfTheme.Graphite)
 
     private val preferences = context.settings.data.catch {
         if (it is IOException) emit(emptyPreferences()) else throw it
@@ -76,6 +80,7 @@ class DeckModel(private val context: Application) : AndroidViewModel(context) {
             it[sorting] = s.order.name
             it[invert] = s.swap
             it[motion] = s.animate
+            it[shelfTheme] = s.theme.name
             it[effectsEnabled] = s.audio.effects
             it[musicEnabled] = s.audio.music
             it[effectsVolume] = s.audio.effectsVolume.name

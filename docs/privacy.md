@@ -2,7 +2,7 @@
 
 [ReDeck](../README.md) · [Player guide](playing.md) · [Security reports](../SECURITY.md)
 
-ReDeck 0.1.1 runs on your device. It requires no account, includes no analytics service and requests no internet permission.
+ReDeck 0.2.0 runs on your device. It requires no account, includes no analytics service and requests no internet permission.
 
 ## What ReDeck reads
 

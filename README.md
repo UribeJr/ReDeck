@@ -2,7 +2,7 @@
 
 **Your games. One deck.**
 
-**[Download the Android APK · v0.1.1-alpha · 12.6 MiB](https://github.com/UribeJr/ReDeck/releases/download/v0.1.1-alpha/ReDeck-0.1.1-alpha.apk)** · [Release notes and checksum](https://github.com/UribeJr/ReDeck/releases/tag/v0.1.1-alpha)
+**[Download the Android APK · v0.2.0-alpha · 14.0 MiB](https://github.com/UribeJr/ReDeck/releases/download/v0.2.0-alpha/ReDeck-0.2.0-alpha.apk)** · [Release notes and checksum](https://github.com/UribeJr/ReDeck/releases/tag/v0.2.0-alpha)
 
 ReDeck brings your installed Android games, native ports, recompilations and decompilations together on one horizontal shelf. Move through the artwork with a controller and press **A** to play. When you return, the same game stays selected.
 
@@ -16,17 +16,21 @@ ReDeck brings your installed Android games, native ports, recompilations and dec
 
 ReDeck runs in landscape on **Android 8.0 or newer**. It works offline without an account and leaves your Android Home app in place. You supply the games. ReDeck doesn't install APKs, load ROMs or emulate consoles.
 
-Download the APK above on your handheld. Open **Files → Downloads**, select **ReDeck-0.1.1-alpha.apk** and tap **Install**. If Android prompts you, allow installation from that source. You can turn this permission off again after installation.
+Download the APK above on your handheld. Open **Files → Downloads**, select **ReDeck-0.2.0-alpha.apk** and tap **Install**. If Android prompts you, allow installation from that source. You can turn this permission off again after installation.
 
 If you installed v0.1.0-alpha from GitHub, choose **Update** to keep your library and preferences.
 
-Already using a development build? Read the [signing and upgrade notes](https://github.com/UribeJr/ReDeck/releases/tag/v0.1.1-alpha) before uninstalling it. To build from source, follow the [developer guide](docs/development.md).
+Already using a development build? Read the [signing and upgrade notes](https://github.com/UribeJr/ReDeck/releases/tag/v0.2.0-alpha) before uninstalling it. To build from source, follow the [developer guide](docs/development.md).
 
 1. Open **ReDeck**. Games that Android recognizes appear automatically.
 2. Missing a port? Press **Start → Manage library**, select the app with **A**, then press **B** to return.
 3. Move left or right and press **A** to launch. On a touchscreen, tap a tile and then **Play**.
 
 ## Make the shelf yours
+
+Open **Start → Theme** and press **A** to cycle through Graphite, Porcelain and Solo. Press **B** to close Settings. ReDeck remembers the theme and keeps the current game selected.
+
+[Compare the shelf themes](docs/playing.md#choose-a-theme)
 
 | Control | Action |
 | --- | --- |
@@ -55,4 +59,4 @@ The primary hardware target is the **Retroid Pocket 4 Pro**. The Android 13 emul
 
 ReDeck source uses the [Apache License 2.0](LICENSE). Manrope ships under the [SIL Open Font License 1.1](app/src/main/assets/Manrope-LICENSE.txt). The landscape and fictional test covers were generated for this project.
 
-The v0.1.1-alpha APK includes *Lofi Relaxing* by VelarioMusic (Pixabay track 598427). The recording is separate from the Apache-licensed source and is omitted from Git. See [audio assets](docs/development.md#audio-assets) for source builds.
+The v0.2.0-alpha APK includes *Lofi Relaxing* by VelarioMusic (Pixabay track 598427). The recording is separate from the Apache-licensed source and is omitted from Git. See [audio assets](docs/development.md#audio-assets) for source builds.

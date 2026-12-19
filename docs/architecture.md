@@ -40,7 +40,7 @@ Removing a package removes it from the scan. Its saved row stays in Room and app
 | Store | Contents |
 | --- | --- |
 | Room, `library.db` | One customization per edited or played package. Stores visibility, title, favorite, last launch time and artwork paths. |
-| Preferences DataStore, `settings` | Initial shelf, sorting, button mapping, animation setting, audio switches, volume levels and last launched package. |
+| Preferences DataStore, `settings` | Initial shelf, theme, sorting, button mapping, animation setting, audio switches, volume levels and last launched package. |
 | Private files | Imported images in the app's files directory. |
 | Compose saved state | Selected package, fallback position, shelf, open panel, cursor and rename draft. |
 
@@ -58,4 +58,4 @@ On **Play**, ReDeck asks Android for the package's launch intent. After Android 
 
 The system picker returns an image URI. ReDeck copies the image into private storage, checks the byte count and pixel dimensions, then tries a sampled decode. It updates the database before removing the previous file. Canceling the picker preserves the current image.
 
-[Home](../app/src/main/java/org/redeck/Home.kt) renders the shelf with a lazy row and uses Coil for custom artwork. [Visuals](../app/src/main/java/org/redeck/Visuals.kt) samples icon colors for the fallback backdrop and caches up to 48 icons. The layout uses a 768 × 432 design reference scaled to the available space.
+[Home](../app/src/main/java/org/redeck/Home.kt) lays out Graphite, Porcelain and Solo. [Cartridge](../app/src/main/java/org/redeck/Cartridge.kt) shares a lazy row and uses Coil for custom artwork. [Visuals](../app/src/main/java/org/redeck/Visuals.kt) samples icon colors for the fallback backdrop and caches up to 48 icons. The layout uses a 768 × 432 design reference scaled to the available space.

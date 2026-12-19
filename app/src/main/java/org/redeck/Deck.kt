@@ -65,8 +65,8 @@ fun Deck(
         cue(Cue.Back)
         when (page) {
             Page.Home -> if (view != Shelf.All) view = Shelf.All else exit()
-            Page.About -> open(Page.Menu, 6)
-            Page.Audio -> open(Page.Menu, 5)
+            Page.About -> open(Page.Menu, 7)
+            Page.Audio -> open(Page.Menu, 6)
             Page.Library -> open(Page.Home)
             Page.ArtMenu -> open(Page.Options, 1)
             Page.Rename -> open(Page.Options)
@@ -115,6 +115,9 @@ fun Deck(
         when (page) {
             Page.Menu -> {
                 add(Choice("Manage library", "${library.apps.count { it.visible }} games") { open(Page.Library) })
+                add(Choice("Theme", settings.theme.name) {
+                    configure { it.copy(theme = ShelfTheme.entries.cycle(it.theme)) }
+                })
                 add(Choice("Default view", settings.initial.title) {
                     configure { it.copy(initial = Shelf.entries.cycle(it.initial)) }
                 })
@@ -254,14 +257,14 @@ fun Deck(
         CompositionLocalProvider(LocalDensity provides Density(density)) {
             ProvideTextStyle(androidx.compose.ui.text.TextStyle(fontFamily = Manrope,
                 fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)) {
-                Home(games, view, index, settings.animate, confirm, ::select, ::switch, ::primary,
+                Home(games, view, index, settings.theme, settings.animate, confirm, ::select, ::switch, ::primary,
                     ::favorite, ::options, { enter(Page.Menu) }, { enter(Page.Library) })
                 if (page != Page.Home) {
                     val subtitle = when (page) {
                         Page.Library -> if (rows.isEmpty()) "No launchable apps found." else "Select installed apps to add or hide."
                         Page.Options, Page.ArtMenu -> item?.title
                         Page.Audio -> if (hasMusic) "Lofi Relaxing  •  VelarioMusic" else "No music bundled in this build."
-                        Page.About -> "Your games. One deck.\n\nVersion 0.1.1  •  Free and open source\nAll library data stays on this device."
+                        Page.About -> "Your games. One deck.\n\nVersion 0.2.0  •  Free and open source\nAll library data stays on this device."
                         else -> null
                     }
                     Panel(page, subtitle, rows, active, confirm, cancel, ::back, ::activate) {
@@ -281,7 +284,7 @@ private fun Panel(page: Page, subtitle: String?, rows: List<Choice>, active: Int
         .background(Ink).padding(23.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(page.title, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-            Hint(cancel, "Back", back)
+            Hint(cancel, "Back", action = back)
         }
         if (subtitle != null) Text(subtitle, color = Pale, fontSize = 13.sp,
             modifier = Modifier.padding(top = 7.dp), maxLines = 5, overflow = TextOverflow.Ellipsis)

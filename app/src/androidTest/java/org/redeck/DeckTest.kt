@@ -63,7 +63,7 @@ class DeckTest {
     @Test fun musicAndEffectsHaveIndependentControls() {
         render()
         press(KeyEvent.KEYCODE_BUTTON_START)
-        repeat(5) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(6) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
         press(KeyEvent.KEYCODE_BUTTON_A)
         assertEquals(AudioSettings(), state.value.settings.audio)
         compose.onNodeWithText("Background music").performClick()
@@ -89,6 +89,26 @@ class DeckTest {
         press(KeyEvent.KEYCODE_BUTTON_START)
         press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_R1)
         assertTrue(cues.isEmpty())
+    }
+
+    @Test fun cyclingThemesPreservesFocusLaunchAndBack() {
+        render()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        for (theme in listOf(ShelfTheme.Porcelain, ShelfTheme.Solo, ShelfTheme.Graphite)) {
+            press(KeyEvent.KEYCODE_BUTTON_START)
+            press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_BUTTON_A)
+            compose.onNodeWithText(theme.name).assertIsDisplayed()
+            press(KeyEvent.KEYCODE_BUTTON_B)
+            compose.onNodeWithContentDescription("Boreal").assertIsSelected().assertIsDisplayed()
+            press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_A)
+            assertEquals("test.Coast", launched)
+            launched = null
+            press(KeyEvent.KEYCODE_BUTTON_R1)
+            compose.onNodeWithText("No favorites yet").assertIsDisplayed()
+            press(KeyEvent.KEYCODE_ESCAPE)
+            compose.onNodeWithContentDescription("Coast").assertIsSelected()
+            press(KeyEvent.KEYCODE_DPAD_LEFT)
+        }
     }
 
     @Test fun rapidInputLaunchesFocusedGameAndHandlesRemoval() {

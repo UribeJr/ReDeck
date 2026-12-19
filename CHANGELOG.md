@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — Cartridge themes
+
+- Choose Graphite, Porcelain or Solo under **Start → Theme**. The selection saves locally.
+- Browse raised cartridges against a landscape, larger labels on a light shelf or a single enlarged cover beside a thumbnail strip.
+- Keep the current game selected while switching layouts. App icons fill in for missing covers.
+- Give the shelf focus at startup so the first D-pad press moves the selection.
+
 ## 0.1.1 — Audio update
 
 - Hear distinct cues for navigation, shelf changes, confirmation, back, favorites and launching.
