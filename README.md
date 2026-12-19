@@ -2,61 +2,64 @@
 
 **Your games. One deck.**
 
-**[Download the Android APK · v0.2.1-alpha · 13.6 MiB](https://github.com/UribeJr/ReDeck/releases/download/v0.2.1-alpha/ReDeck-0.2.1-alpha.apk)** · [Release notes and checksum](https://github.com/UribeJr/ReDeck/releases/tag/v0.2.1-alpha)
+ReDeck is a free, open-source gaming frontend for Android handhelds. Browse your installed Android games, native ports, recompilations and decompilations on one shelf. Press **A** to launch a game. When you return, the same game stays selected.
 
-ReDeck brings your installed Android games, native ports, recompilations and decompilations together on one horizontal shelf. Move through the artwork with a controller and press **A** to play. When you return, the same game stays selected.
+**[Download ReDeck v0.2.1-alpha for Android](https://github.com/UribeJr/ReDeck/releases/download/v0.2.1-alpha/ReDeck-0.2.1-alpha.apk)** · 13.6 MiB · Android 8.0+ · [Release notes and checksum](https://github.com/UribeJr/ReDeck/releases/tag/v0.2.1-alpha)
 
-![ReDeck on Android 13 with Cloudbound selected on a six-game shelf](docs/library.png)
+![Retro shows Cloudbound as a raised blue cartridge on a cream shelf. A heart marks it as a favorite.](docs/retro.png)
 
-*Android 13 emulator, 1334 × 750. The six fictional games and their covers are test fixtures. Your shelf uses apps installed on your device.*
+**New in 0.2.1** · Retro replaces Porcelain. Six softer sounds accompany navigation, confirmation and launch. [Hear the six cues in four seconds (WAV)](https://raw.githubusercontent.com/UribeJr/ReDeck/main/docs/ui-sounds.wav)
 
-[Player guide](docs/playing.md) · [Build and test](docs/development.md) · [Architecture](docs/architecture.md) · [Contribute](CONTRIBUTING.md)
+[Install or update](#install-or-update) · [Player guide](docs/playing.md) · [Build from source](docs/development.md) · [Changelog](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
 
-## Try ReDeck
+## Install or update
 
-ReDeck runs in landscape on **Android 8.0 or newer**. It works offline without an account and leaves your Android Home app in place. You supply the games. ReDeck doesn't install APKs, load ROMs or emulate consoles.
+Open the downloaded APK in **Files → Downloads** on your handheld. Android may ask you to allow installs from Files. You can turn that permission off afterward.
 
-Download the APK above on your handheld. Open **Files → Downloads**, select **ReDeck-0.2.1-alpha.apk** and tap **Update**. For a first install, tap **Install**. If Android prompts you, allow installation from that source. You can turn this permission off again after installation.
+- **Already using a GitHub alpha?** Choose **Update**. Your game names, artwork, favorites and settings stay in place. If you used Porcelain, ReDeck opens in Retro automatically.
+- **First install?** Choose **Install**, then open ReDeck. Graphite is the default theme.
 
-Updating from an earlier GitHub alpha keeps your game names, artwork, favorites and preferences. If you used Porcelain, your shelf opens in Retro automatically.
+> [!IMPORTANT]
+> If Android reports a signing conflict, stop. **Uninstalling ReDeck or clearing its storage deletes your local changes and imported images.** A development build may need an update signed with its original key. See [local storage and updates](docs/privacy.md#what-stays-on-the-device).
 
-**Keep ReDeck installed and leave its storage intact.** If Android reports a signature conflict, stop and check the [signing and upgrade notes](https://github.com/UribeJr/ReDeck/releases/tag/v0.2.1-alpha). To build from source, follow the [developer guide](docs/development.md).
+### Launch your first game
 
-1. Open **ReDeck**. Games that Android recognizes appear automatically.
-2. Missing a port? Press **Start → Manage library**, select the app with **A**, then press **B** to return.
-3. Move left or right and press **A** to launch. On a touchscreen, tap a tile and then **Play**.
+1. Open **All games**. ReDeck lists installed apps that Android identifies as games.
+2. If a port is missing, press **Start → Manage library**. Choose **+ Add** beside the app, then press **B** to return.
+3. Move left or right with the D-pad or left stick. Press **A** to play. On a touchscreen, tap the cover, then **Play**.
 
-## Make the shelf yours
+ReDeck works offline without an account. It leaves your Android Home app in place. Install games separately. ReDeck has no APK installer, ROM browser or emulation layer.
 
-Open **Start → Theme** and press **A** to cycle through Graphite, Retro and Solo. Press **B** to close Settings. ReDeck remembers the theme and keeps the current game selected.
+## Choose a shelf
 
-[Compare the shelf themes](docs/playing.md#choose-a-theme)
+Press **Start → Theme** and use **A** to cycle through Graphite, Retro and Solo. Press **B** to return. All three share your library, artwork and selection.
 
-| Control | Action |
+| Graphite · default | Solo |
 | --- | --- |
-| D-pad or left stick | Browse games and menus |
-| A / B | Play or confirm / go back |
-| X | Add or remove a favorite |
-| Y | Rename, change artwork or hide the selected game |
-| L1 / R1 | Switch between All games, Favorites and Recently played |
-| Start | Open settings and library management |
+| ![Graphite with a landscape behind the cartridge row](docs/library.png) | ![Solo with a large cover next to six thumbnails](docs/solo.png) |
+| Show a custom background for each game. | Give one cover most of the screen. |
 
-Open **Start → Audio** to mute the UI sounds or the lo-fi soundtrack independently. Each has Low, Medium and High volume settings. Music pauses when you launch a game.
+The screenshots show six fictional games on an Android 13 emulator. Your shelf shows the apps on your device. [Compare all three themes at full size](docs/playing.md#choose-a-theme).
 
-Use **Start → Confirm button** to swap A and B. See the [player guide](docs/playing.md) for artwork sizes, sorting, troubleshooting and touch controls.
+## Make it yours
 
-## Project status
+| From the shelf | What you can do |
+| --- | --- |
+| **X** | Add or remove a favorite. |
+| **L1 / R1** | Switch between All games, Favorites and Recently played. |
+| **Y → Rename game** | [Edit the title](docs/playing.md#rename-a-game) without changing the installed app. |
+| **Y → Artwork** | [Import a cover, background or logo](docs/playing.md#artwork) from the device. |
+| **Start → Audio** | [Adjust or mute UI sounds and lo-fi music](docs/playing.md#sound-and-music) independently. |
+| **Start → Confirm button** | Swap A and B. The on-screen hints follow your choice. |
 
-The primary hardware target is the **Retroid Pocket 4 Pro**. The Android 13 emulator covers library detection, launching, returning, controller navigation and persistence. Physical controller behavior and sustained frame timing still need verification on the handheld. The [device checklist](docs/development.md#check-a-handheld) explains how to help.
+## Development
 
-- [Privacy and local storage](docs/privacy.md) explains what ReDeck reads and what happens when you uninstall a game.
-- [Architecture](docs/architecture.md) follows a game from Android's launcher query to the shelf.
-- [Contributing](CONTRIBUTING.md) covers bug reports, code changes and testing.
-- [Security](SECURITY.md) explains how to report sensitive issues privately.
-- [Changelog](CHANGELOG.md) lists changes by version.
+The primary hardware target is the **Retroid Pocket 4 Pro**. We tested the upgrade from 0.2.0 on an Android 13 emulator. The [handheld checklist](docs/development.md#check-a-handheld) covers physical input, speaker balance and frame timing.
+
+[Build and test](docs/development.md) · [Architecture](docs/architecture.md) · [Report a bug](CONTRIBUTING.md#report-a-bug) · [Privacy](docs/privacy.md) · [Security](SECURITY.md)
 
 ## License
 
-ReDeck source uses the [Apache License 2.0](LICENSE). Manrope ships under the [SIL Open Font License 1.1](app/src/main/assets/Manrope-LICENSE.txt). The landscape and fictional test covers were generated for this project.
+ReDeck uses the [Apache License 2.0](LICENSE). Manrope uses the [SIL Open Font License 1.1](app/src/main/assets/Manrope-LICENSE.txt). The landscape and fictional covers were generated for this project.
 
-The v0.2.1-alpha APK includes *Lofi Relaxing* by VelarioMusic (Pixabay track 598427). The recording is separate from the Apache-licensed source and is omitted from Git. See [audio assets](docs/development.md#audio-assets) for source builds.
+The GitHub APK includes *Lofi Relaxing* by VelarioMusic (Pixabay track 598427). The recording has a separate license. The [source build](docs/development.md#audio-assets) includes all six UI sounds and omits the music unless you supply the track.

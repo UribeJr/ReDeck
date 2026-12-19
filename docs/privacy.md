@@ -18,7 +18,7 @@ ReDeck saves changes to your library, preferences and imported images. It stores
 
 | Action | Result |
 | --- | --- |
-| Update ReDeck from a previous GitHub alpha | Preserves local data, including renamed games, artwork and settings. |
+| Update ReDeck from a previous GitHub alpha | Keeps game names, artwork, favorites and preferences. A saved Porcelain selection opens in Retro. |
 | Hide a game | Removes its tile from all shelves. ReDeck retains the entry, including favorites and artwork. |
 | Remove or replace artwork | Removes the old private copy. Your original file stays where you put it. |
 | Uninstall a game | Removes it from the visible library. A later install under the same package name can reuse the saved settings. |

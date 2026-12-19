@@ -10,7 +10,8 @@ Search existing issues first. If you find the same problem, add your device deta
 
 - ReDeck version or commit, handheld model and Android version
 - Controller layout, confirm button and input method
-- Starting shelf, exact button sequence, expected result and actual result
+- Theme, starting shelf, exact button sequence, expected result and actual result
+- Previous version for update issues, or UI and music settings for sound issues
 - Whether it happens every time, after a fresh launch or only after returning from a game
 
 For example, “On Favorites with two games, I press X to remove the first. The second tile gains focus, but A launches the removed game.” Include a short recording if it helps explain the timing. Remove private details and use [the security process](SECURITY.md) for sensitive reports.
@@ -27,6 +28,6 @@ Keep the core library usable offline and accessible by controller. For schema ch
 
 ## Open a pull request
 
-Describe the player-visible effect, the approach and how you tested it. For visual changes, include a landscape screenshot with shareable sample data. For controller changes, include the button sequence and whether you used a physical device or emulator.
+Describe the player-visible effect, the approach and how you tested it. For visual changes, use the [screenshot fixture](docs/development.md#capture-the-guide-screenshots) to show the affected theme or menu with fictional games. For controller changes, include the button sequence and whether you used a physical device or emulator.
 
 Leave build output, device logs, local SDK paths and signing material out of the commit. Review the diff for private information before pushing. Contributions to the source follow the [Apache 2.0 license](LICENSE).

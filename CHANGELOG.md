@@ -1,10 +1,14 @@
 # Changelog
 
+[Download the current alpha](https://github.com/UribeJr/ReDeck/releases/tag/v0.2.1-alpha) · [Install or update](README.md#install-or-update) · [Player guide](docs/playing.md)
+
 ## 0.2.1 — Retro and softer sounds
 
-- Porcelain becomes Retro. A cobalt cartridge follows your selection on a cream shelf with navy, orange and gold accents.
-- Hear six softer cues as you browse, change shelves, confirm, go back, mark favorites and launch games.
+- Porcelain becomes [Retro](docs/playing.md#retro). A cobalt cartridge follows your selection on a cream shelf with navy, orange and gold accents.
+- Hear [six softer cues](docs/playing.md#sound-and-music) as you browse, change shelves, confirm, go back, mark favorites and launch games.
 - Update in place to keep your library, artwork and preferences. A saved Porcelain selection opens in Retro automatically.
+
+The Android 13 upgrade check preserved a custom name, favorite, cover, background and audio settings from 0.2.0. [Repeat the check](docs/development.md#test-an-in-place-update).
 
 ## 0.2.0 — Cartridge themes
 

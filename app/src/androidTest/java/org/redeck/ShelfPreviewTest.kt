@@ -41,7 +41,8 @@ class ShelfPreviewTest {
         }
         val pad = Controls()
         val library = mutableStateOf(Library(games, Settings(animate = false)))
-        compose.setContent { Deck(library.value, pad, {}, { _, _ -> }, {}, { _, _, _ -> }, {}) }
+        // Show the release APK's music controls without bundling the recording in tests.
+        compose.setContent { Deck(library.value, pad, {}, { _, _ -> }, {}, { _, _, _ -> }, {}, hasMusic = true) }
         compose.onNodeWithText("Cloudbound").assertIsDisplayed()
         // Wait for Coil's asynchronous decodes, outside Compose's idle tracking.
         compose.waitUntil(10000) {
@@ -65,5 +66,24 @@ class ShelfPreviewTest {
             compose.onNodeWithText("Manage library").assertIsDisplayed()
             capture(theme.name + "Empty")
         }
+
+        // Keep guide screenshots on the same sample library as the theme previews.
+        compose.runOnIdle { library.value = Library(games, Settings(theme = ShelfTheme.Retro)) }
+        fun press(vararg keys: Press) {
+            for (key in keys) compose.runOnIdle { pad.handle(key) }
+        }
+        press(Press.Start, Press.Down)
+        compose.onNodeWithText("Retro").assertIsDisplayed()
+        capture("Settings")
+        repeat(5) { press(Press.Down) }
+        press(Press.A)
+        compose.onNodeWithText("Background music").assertIsDisplayed()
+        capture("Audio")
+        press(Press.B, Press.B, Press.Y, Press.A)
+        compose.onNodeWithText("Save").assertIsDisplayed()
+        capture("Rename")
+        press(Press.B, Press.Down, Press.A)
+        compose.onNodeWithText("Shelf artwork").assertIsDisplayed()
+        capture("Artwork")
     }
 }

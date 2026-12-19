@@ -1,33 +1,33 @@
 # Set up your game library
 
-[ReDeck](../README.md) · [Find games](#find-games) · [Controls](#controls) · [Audio](#sound-and-music) · [Artwork](#artwork) · [Troubleshooting](#troubleshooting)
+[Install or update ReDeck](../README.md#install-or-update) · [Controls](#controls) · [Themes](#choose-a-theme) · [Sorting](#organize-games) · [Names](#rename-a-game) · [Artwork](#artwork) · [Audio](#sound-and-music) · [Troubleshooting](#troubleshooting)
 
-Start with ReDeck and at least one game installed in the same Android profile. See [Build and install](development.md) if you need an APK.
+This guide covers ReDeck **v0.2.1-alpha**. The screenshots use fictional games on an Android 13 emulator. You can follow along with any launchable game in the same Android profile as ReDeck.
 
 ## Find games
 
-Open ReDeck. It shows launchable apps that Android identifies as games. Some native ports ship without a game category. You can add those yourself.
+Open ReDeck. Android identifies most games automatically. If no games appear, the first screen offers **Manage library**.
 
-![The first-run screen with a Manage library button](welcome.png)
+![An empty Graphite shelf with Manage library in the bottom left](welcome.png)
 
-1. Choose **Manage library** on the empty screen or press **Start → Manage library**.
+1. Choose **Manage library** on the empty shelf or press **Start → Manage library**.
 2. Find the app under its original Android name. Use **L1** and **R1** to jump six rows at a time.
 3. Press **A** on **+ Add**. The row changes to **Added**. Press **B** to return.
-4. Select **All games**, highlight the game and press **A**. To return, exit the game or choose ReDeck in Android Recents.
+4. In **All games**, highlight the game and press **A**. To return, exit the game or choose ReDeck in Android Recents.
 
 To hide an entry, press **Y → Hide from library**. Add it back through **Manage library**. Hiding keeps the game installed and preserves your changes.
 
 ## Controls
 
-These are the defaults. Button hints at the bottom of the screen respond to touch.
+These are the defaults. To swap **A** and **B**, open **Start → Confirm button**. Follow the updated hints at the bottom of the screen.
 
 | Where | Input | Result |
 | --- | --- | --- |
-| Shelf | Left / right | Move one game, or hold to repeat |
+| Shelf | D-pad or left stick, left / right | Move one game, or hold to repeat |
 | Shelf | A | Launch the highlighted game |
 | Shelf | X | Toggle favorite status |
 | Shelf | Y | Open game options |
-| Shelf | L1 / R1 | Cycle through the three shelves |
+| Shelf | L1 / R1 | Cycle through All games, Favorites and Recently played |
 | Shelf | Start | Open settings |
 | Favorites or Recently played | B | Return to All games |
 | All games | B | Send ReDeck to the background |
@@ -35,63 +35,97 @@ These are the defaults. Button hints at the bottom of the screen respond to touc
 | Menu | B | Go back |
 | Rename keyboard | X / Start | Delete one character / save |
 
-For touch input, swipe the shelf, tap a tile, then tap **Play**. Tap a shelf name to switch views. Tap **Menu** to change settings.
+On a touchscreen, swipe the shelf, tap a cover, then tap **Play**. Tap a shelf name to switch views. Tap **Options** to edit the selected game or **Menu** to change settings.
 
 ## Choose a theme
 
-Press **Start**, move down to **Theme** and press **A** to cycle through the three layouts. Press **B** to return. On a touchscreen, tap **Menu** and then the **Theme** row. The choice saves automatically.
+Press **Start**, move down to **Theme** and press **A** to cycle through the layouts. Press **B** to return. On a touchscreen, tap **Menu**, then **Theme**. ReDeck saves the choice and keeps the same game selected.
 
-**Graphite** is the default. The selected cartridge rises above the row with a mint outline. This theme shows custom backgrounds.
+![Settings with the Theme row highlighted and Retro selected](settings.png)
 
-![Graphite with six cartridges and landscape artwork](library.png)
+### Graphite
 
-**Retro** raises the selected cartridge in cobalt blue against a cream shelf. An orange heart marks favorites and a gold button marks the primary action. If you used Porcelain, the update selects Retro for you.
+New installations start in Graphite. A mint outline follows the raised cartridge. Choose this layout to see your [custom backgrounds](#artwork) behind the shelf.
 
-![Retro with Cloudbound lifted above the shelf](retro.png)
+![Graphite shows the selected game above a row of six cartridges against a landscape](library.png)
 
-**Solo** shows a single large cartridge next to a strip of thumbnails. A mint frame follows your selection in the strip.
+### Retro
 
-![Solo with a large cartridge beside the title and browsing strip](solo.png)
+A cobalt cartridge lifts above the cream shelf. An orange heart marks favorites, and a gold button marks the primary action. If you used Porcelain, the update selects Retro automatically.
 
-All three themes use the same games, favorites, logos and cover art. Switching themes keeps your custom backgrounds saved.
+![Retro with Cloudbound raised above the other cartridges and a blue line under the selection](retro.png)
+
+### Solo
+
+One large cartridge sits beside the title. A mint frame follows the selection through the thumbnail strip.
+
+![Solo with Cloudbound enlarged beside a row of six thumbnails](solo.png)
+
+All three themes share your games, favorites, logos and covers. Retro and Solo keep your imported backgrounds saved. Switch back to Graphite to see them.
 
 ## Organize games
 
 - **Start → Default view** sets the shelf for a fresh start. The default is **All games**.
 - **Start → Sort games** cycles through **Title A–Z**, **Last played** and **Newest first**. Newest first uses the Android installation date.
-- **Recently played** always lists the latest launches first. Only launches through ReDeck count. Launching the same game again moves it to the front.
-- **Y → Rename game** changes the shelf title. Use **Clear** to replace the entire title, **Case** to switch letter case and **Start** to save. Choose **Restore original name** to undo the change.
+- **Recently played** always lists the latest launches first. Only launches through ReDeck count.
 - **Start → Animations** toggles selection and backdrop transitions.
 
-## Sound and music
+## Rename a game
 
-Press **Start → Audio**. Select **UI sounds** or **Background music** to turn it on or off. The two switches work independently. Select the corresponding volume row to cycle through Low, Medium and High. ReDeck remembers each setting. Your device's media volume controls the overall output.
+1. Highlight the game and press **Y → Rename game**.
+2. Choose **Clear** to start over, or press **X** to delete one character. Move to a letter and press **A** to type it. **Case** switches between uppercase and lowercase.
+3. Press **Start** or select **Save**. Press **B** to return to the shelf. With **Title A–Z** sorting, the game may move to a new position.
 
-The defaults are Medium for effects and Low for music. Listen for a soft tap between games, a lower single tap when you change shelves and a two-note chime when you favorite a game. Holding a direction at the edge of a list stays silent.
+![Rename game keyboard with Clear, Case and Save below the letters](rename.png)
 
-When the build includes music, it loops while you browse. It pauses when you launch a game or leave ReDeck. If another app is playing music, ReDeck lets it continue. To start the soundtrack manually, turn **Background music** off and back on. Builds without the optional track show only the UI sound controls.
+To undo a saved rename, choose **Y → Restore original name**. Android and **Manage library** always show the original app label. A custom game logo takes the place of the title on the shelf.
 
 ## Artwork
 
-Select a game, press **Y → Artwork**, choose a slot, then select a local image in Android's file picker. ReDeck saves a private copy. You can choose **Replace** or remove each image separately.
+Select a game and press **Y → Artwork**. Choose a slot and select an image in Android's file picker. ReDeck saves a private copy on your device.
+
+![Artwork for Cloudbound with an existing shelf cover and empty background and logo slots](artwork.png)
 
 | Slot | Suggested dimensions | How it appears |
 | --- | --- | --- |
-| Background | 1920 × 1080 | Fills the screen in Graphite. Keep the focal point toward the right so the game title stays readable. |
-| Shelf artwork | 600 × 600 | Fills the cartridge label and Solo thumbnail. |
+| Background | 1920 × 1080 | Fills Graphite. Keep the focal point toward the right so the title stays readable. |
+| Shelf artwork | 600 × 600 | Fills the square cartridge label and Solo thumbnail. |
 | Game logo | 800 × 400 | Replaces the text title. A transparent PNG works well. |
 
-Use a supported image up to 32 MiB and 16,384 pixels per side. A game without custom art uses its app icon and title. Graphite also tints the default landscape.
+Use an image up to 32 MiB and 16,384 pixels per side. Choose **Replace** to pick another file or **Remove** for the slot you want to clear. The original file stays on your device. Without a cover or logo, ReDeck shows the app icon or game title.
+
+## Sound and music
+
+Open **Start → Audio**. Move down past **Animations** if Audio is below the visible rows. Select **UI sounds** or **Background music** to toggle it. Each volume row cycles through Low, Medium and High.
+
+![Audio menu in the GitHub build with UI sounds at Medium and background music at Low](audio.png)
+
+To hear just the controller cues, turn **Background music** off and leave **UI sounds** on. ReDeck remembers both switches and volume levels. Your handheld's media volume controls the overall output.
+
+[Listen to the four-second WAV preview](https://raw.githubusercontent.com/UribeJr/ReDeck/main/docs/ui-sounds.wav). The six cues play in this order.
+
+| Cue | When you hear it |
+| --- | --- |
+| Move | The selection changes between games or menu rows. |
+| Shelf change | You switch views with L1, R1 or a tap. |
+| Confirm | You open a menu or apply a choice. |
+| Back | You go back or remove a favorite. |
+| Favorite | You mark a game with X. |
+| Launch | You choose Play. |
+
+The GitHub APK loops *Lofi Relaxing* by VelarioMusic while you browse. Music pauses when you launch a game or leave ReDeck. If another app is already playing music, ReDeck lets it continue. To request playback, toggle **Background music** off and back on.
 
 ## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
-| A game is missing | Switch to **All games**, then look in **Manage library**. Check that Android can launch the app in this profile. |
-| The app only appears under its old name | **Manage library** uses Android's label even after you rename a game in ReDeck. |
-| A and B feel reversed | Open **Start → Confirm button** and select the other button. The hints update with your choice. |
+| Android reports an update conflict | Keep ReDeck installed. Check the [signing and upgrade instructions](../README.md#install-or-update). |
+| A game is missing | Switch to **All games**, then check **Manage library**. Confirm Android can launch the app in this profile. |
+| A new background is missing | Choose **Graphite** in **Start → Theme**. |
+| A new name is missing | Check for a custom game logo. **Manage library** always uses the Android name. |
+| The music controls are missing | A [source build](development.md#audio-assets) without the track shows only UI sound controls. |
 | A game won't open | Launch it directly from Android. Return to ReDeck to refresh the list. |
-| An image won't import | Try a smaller JPEG or PNG saved on the device. Confirm there is space for the copy. |
+| An image won't import | Try a smaller JPEG or PNG. Confirm there is space for the private copy. |
 | Removing a favorite makes it disappear | The Favorites shelf only displays marked games. Press **B** to find it again. |
 
 See [Privacy and storage](privacy.md) before clearing app data. If a problem persists, [report it with reproduction steps](../CONTRIBUTING.md#report-a-bug).
