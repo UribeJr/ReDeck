@@ -2,6 +2,9 @@ package org.redeck
 
 import android.content.*
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.hardware.display.DisplayManager
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.widget.Toast
@@ -28,6 +31,18 @@ class MainActivity : ComponentActivity() {
     private val controls = Controls()
     private val audio by lazy { DeckAudio(applicationContext) }
     private var resumed = false
+    private var activeWindow by mutableStateOf(false)
+    private var externalDisplay by mutableStateOf(false)
+    private val displays by lazy { getSystemService(DisplayManager::class.java) }
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(id: Int) = updateDisplay()
+        override fun onDisplayChanged(id: Int) = updateDisplay()
+        override fun onDisplayRemoved(id: Int) = updateDisplay()
+    }
+
+    private fun updateDisplay() {
+        externalDisplay = displays?.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)?.isNotEmpty() == true
+    }
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = model.refresh()
     }
@@ -71,7 +86,8 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }, exit = { moveTaskToBack(true) },
-                        sound = audio::play, hasMusic = audio.hasMusic, saveLook = model::saveLook)
+                        sound = audio::play, hasMusic = audio.hasMusic, saveLook = model::saveLook,
+                        externalDisplay = externalDisplay, activeWindow = activeWindow)
                 }
             }
         }
@@ -96,6 +112,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        displays?.registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
+        updateDisplay()
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)
@@ -106,6 +124,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        displays?.unregisterDisplayListener(displayListener)
         unregisterReceiver(receiver)
         super.onStop()
     }
@@ -113,12 +132,14 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        activeWindow = hasWindowFocus()
         audio.foreground(hasWindowFocus())
         model.refresh()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        activeWindow = resumed && hasFocus
         audio.foreground(resumed && hasFocus)
         if (!hasFocus) controls.stop()
         else WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -134,6 +155,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         resumed = false
+        activeWindow = false
         audio.foreground(false)
         controls.stop()
         super.onPause()

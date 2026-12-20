@@ -4,11 +4,11 @@
 
 ReDeck is a free, open-source gaming frontend for Android handhelds. Browse your installed Android games, native ports, recompilations and decompilations on one shelf. Press **A** to launch a game. When you return, the same game stays selected.
 
-**[Download ReDeck v0.3.0-alpha for Android](https://github.com/UribeJr/ReDeck/releases/download/v0.3.0-alpha/ReDeck-0.3.0-alpha.apk)** · Android 8.0+ · [Release notes and checksum](https://github.com/UribeJr/ReDeck/releases/tag/v0.3.0-alpha)
+**[Download ReDeck v0.4.0-alpha for Android](https://github.com/UribeJr/ReDeck/releases/download/v0.4.0-alpha/ReDeck-0.4.0-alpha.apk)** · Android 8.0+ · [Release notes and checksum](https://github.com/UribeJr/ReDeck/releases/tag/v0.4.0-alpha)
 
-![Retro shows Cloudbound as a raised blue cartridge on a cream shelf. A heart marks it as a favorite.](docs/retro.png)
+![Prism shows Cloudbound’s square cover casting blue light over the ReDeck shelf.](docs/prism.png)
 
-**New in 0.3.0** · Style and share a cartridge look in [Cartridge Workshop](docs/playing.md#cartridge-workshop), or save build details and personal setup notes in [Port Cards](docs/playing.md#port-cards).
+**New in 0.4.0** · Play under artwork-colored light in **Prism**, snap the case into its dock with **Relay**, or preview the **Pulse** stage. Settings now group themes, motion, controls and sound.
 
 [Install or update](#install-or-update) · [Player guide](docs/playing.md) · [Build from source](docs/development.md) · [Changelog](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
 
@@ -32,14 +32,14 @@ ReDeck works offline without an account. It leaves your Android Home app in plac
 
 ## Choose a shelf
 
-Press **Start → Theme** and use **A** to cycle through Graphite, Retro and Solo. Press **B** to return. All three share your library, artwork and selection.
+Press **Start → Appearance → Theme** and choose Graphite, Retro, Solo, Prism or Relay. All five share your library, square covers, crop settings and selection. Pulse lives under Appearance as a separate stage mode.
 
 | Graphite · default | Solo |
 | --- | --- |
 | ![Graphite with a landscape behind the cartridge row](docs/library.png) | ![Solo with a large cover next to six thumbnails](docs/solo.png) |
 | Show a custom background for each game. | Give one cover most of the screen. |
 
-The screenshots show six fictional games on an Android 13 emulator. Your shelf shows the apps on your device. [Compare all three themes at full size](docs/playing.md#choose-a-theme).
+The screenshots show six fictional games on an Android 13 emulator. Your shelf shows the apps on your device. [See the player guide for all themes and Pulse](docs/playing.md#choose-a-theme).
 
 ## Make it yours
 
@@ -52,7 +52,7 @@ The screenshots show six fictional games on an Android 13 emulator. Your shelf s
 | **Y → Port Card** | Check an installed build, open project notes, or save private device notes. |
 | **Y → Artwork** | [Import a cover, background or logo](docs/playing.md#artwork) from the device. |
 | **Start → Audio** | [Adjust or mute UI sounds and lo-fi music](docs/playing.md#sound-and-music) independently. |
-| **Start → Confirm button** | Swap A and B. The on-screen hints follow your choice. |
+| **Start → Controls → Confirm button** | Swap A and B. The on-screen hints follow your choice. |
 
 ## Development
 

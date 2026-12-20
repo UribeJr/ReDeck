@@ -1,6 +1,13 @@
 # Changelog
 
-[Download the current alpha](https://github.com/UribeJr/ReDeck/releases/tag/v0.3.0-alpha) · [Install or update](README.md#install-or-update) · [Player guide](docs/playing.md)
+[Download the current alpha](https://github.com/UribeJr/ReDeck/releases/tag/v0.4.0-alpha) · [Install or update](README.md#install-or-update) · [Player guide](docs/playing.md)
+
+## 0.4.0 — Prism, Relay, and Pulse
+
+- Prism lights the shelf from your existing game cover; Relay gives Play a short case-insertion animation.
+- Preview Pulse on any screen, or opt in to an idle stage on a connected external display. The first input wakes without launching a game.
+- Settings now group Appearance, Controls and Audio, with a dedicated theme picker.
+- Existing game art, crops, names, notes and preferences do not need to be set up again.
 
 ## 0.3.0 — Cartridge Workshop and Port Cards
 

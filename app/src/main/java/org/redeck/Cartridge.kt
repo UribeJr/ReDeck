@@ -31,7 +31,7 @@ internal val ShelfTheme.secondary get() =
     if (this == ShelfTheme.Retro) Color(0xFF52596C) else Color(0xFFD7DBDD)
 
 @Composable
-private fun Label(game: Game?, modifier: Modifier, theme: ShelfTheme, previewCover: ByteArray? = null,
+internal fun Label(game: Game?, modifier: Modifier, theme: ShelfTheme, previewCover: ByteArray? = null,
                   draftCrop: CoverCrop? = null, tint: Color? = null) {
     val tile = game?.info?.tile
     val crop = draftCrop ?: CoverCrop.read(game?.info?.crop)
@@ -54,7 +54,7 @@ internal fun Cartridge(game: Game?, theme: ShelfTheme, width: Dp, focused: Boole
     val shell = when (theme) {
         ShelfTheme.Graphite -> R.drawable.cartridge_graphite
         ShelfTheme.Retro -> null
-        ShelfTheme.Solo -> R.drawable.cartridge_solo
+        ShelfTheme.Solo, ShelfTheme.Prism, ShelfTheme.Relay -> R.drawable.cartridge_solo
     }
     val custom = (draft?.shell ?: ShellColor.read(game?.info?.shell)).argb?.let { Color(it) }
     Box(Modifier.size(width, unit * 280), contentAlignment = Alignment.Center) {
@@ -93,7 +93,7 @@ internal fun ShelfRow(games: List<Game>, index: Int, theme: ShelfTheme, animate:
     val height = when (theme) {
         ShelfTheme.Graphite -> 164.dp
         ShelfTheme.Retro -> 204.dp
-        ShelfTheme.Solo -> 78.dp
+        ShelfTheme.Solo, ShelfTheme.Prism, ShelfTheme.Relay -> 78.dp
     }
     val scroll = rememberLazyListState()
     LaunchedEffect(index, games.size, theme, animate) {

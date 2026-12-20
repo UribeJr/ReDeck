@@ -72,10 +72,14 @@ class ShelfPreviewTest {
         fun press(vararg keys: Press) {
             for (key in keys) compose.runOnIdle { pad.handle(key) }
         }
-        press(Press.Start, Press.Down)
-        compose.onNodeWithText("Retro").assertIsDisplayed()
+        press(Press.Start)
+        compose.onNodeWithText("Appearance").assertIsDisplayed()
         capture("Settings")
-        repeat(5) { press(Press.Down) }
+        press(Press.Down, Press.A, Press.A)
+        compose.onNodeWithText("Prism").assertExists()
+        capture("Themes")
+        press(Press.B, Press.B)
+        repeat(2) { press(Press.Down) }
         press(Press.A)
         compose.onNodeWithText("Background music").assertIsDisplayed()
         capture("Audio")
@@ -85,5 +89,12 @@ class ShelfPreviewTest {
         press(Press.B, Press.Down, Press.A)
         compose.onNodeWithText("Shelf artwork").assertIsDisplayed()
         capture("Artwork")
+        press(Press.B, Press.B, Press.Start, Press.Down, Press.A)
+        repeat(3) { press(Press.Down) }
+        press(Press.A)
+        compose.onNodeWithText("PRESS ANY BUTTON TO WAKE").assertIsDisplayed()
+        capture("Pulse")
+        press(Press.A)
+        compose.onNodeWithText("PRESS ANY BUTTON TO WAKE").assertDoesNotExist()
     }
 }

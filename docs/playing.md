@@ -2,7 +2,7 @@
 
 [Install or update ReDeck](../README.md#install-or-update) · [Controls](#controls) · [Themes](#choose-a-theme) · [Sorting](#organize-games) · [Names](#rename-a-game) · [Artwork](#artwork) · [Audio](#sound-and-music) · [Troubleshooting](#troubleshooting)
 
-This guide covers ReDeck **v0.3.0-alpha**. The screenshots use fictional games on an Android 13 emulator. You can follow along with any launchable game in the same Android profile as ReDeck.
+This guide covers ReDeck **v0.4.0-alpha**. The screenshots use fictional games on an Android 13 emulator. You can follow along with any launchable game in the same Android profile as ReDeck.
 
 ## Find games
 
@@ -19,7 +19,7 @@ To hide an entry, press **Y → Hide from library**. Add it back through **Manag
 
 ## Controls
 
-These are the defaults. To swap **A** and **B**, open **Start → Confirm button**. Follow the updated hints at the bottom of the screen.
+These are the defaults. To swap **A** and **B**, open **Start → Controls → Confirm button**. Follow the updated hints at the bottom of the screen.
 
 | Where | Input | Result |
 | --- | --- | --- |
@@ -39,9 +39,8 @@ On a touchscreen, swipe the shelf, tap a cover, then tap **Play**. Tap a shelf n
 
 ## Choose a theme
 
-Press **Start**, move down to **Theme** and press **A** to cycle through the layouts. Press **B** to return. On a touchscreen, tap **Menu**, then **Theme**. ReDeck saves the choice and keeps the same game selected.
+Press **Start → Appearance → Theme** and choose a theme with the D-pad and **A**. **B** returns one level; **Start** closes settings. On a touchscreen, use **Menu → Appearance → Theme**. ReDeck saves the choice and keeps the same game selected.
 
-![Settings with the Theme row highlighted and Retro selected](settings.png)
 
 ### Graphite
 
@@ -61,14 +60,32 @@ One large cartridge sits beside the title. A mint frame follows the selection th
 
 ![Solo with Cloudbound enlarged beside a row of six thumbnails](solo.png)
 
-All three themes share your games, favorites, logos and covers. Retro and Solo keep your imported backgrounds saved. Switch back to Graphite to see them.
+### Prism
+
+The square cover lights the screen around it. Move left or right to see that color change; without usable cover art, Prism has a cool blue fallback. Press **A** as usual.
+
+![Prism lights the shelf using Cloudbound’s square cover](prism.png)
+
+### Relay
+
+Press **A** to see the case slide into the dock just before the game opens. With animations off, Relay opens the game immediately.
+
+![Relay angles the square game case above its slot](relay.png)
+
+### Pulse
+
+Choose **Start → Appearance → Preview Pulse** to try the stage immediately. Turn on **Pulse on external display** to let it appear after 45 seconds with no input on the shelf while an external presentation display is connected. It’s off by default. The first button or tap wakes ReDeck without launching a game or moving the shelf selection. Pulse is static with animations off and does not override Android’s sleep timer.
+
+![Pulse shows three game covers on its stage](pulse.png)
+
+All five themes and Pulse reuse your square covers and saved crops. Custom backgrounds stay saved and are shown in Graphite.
 
 ## Organize games
 
-- **Start → Default view** sets the shelf for a fresh start. The default is **All games**.
-- **Start → Sort games** cycles through **Title A–Z**, **Last played** and **Newest first**. Newest first uses the Android installation date.
+- **Start → Controls → Default view** sets the shelf for a fresh start. The default is **All games**.
+- **Start → Controls → Sort games** cycles through **Title A–Z**, **Last played** and **Newest first**. Newest first uses the Android installation date.
 - **Recently played** always lists the latest launches first. Only launches through ReDeck count.
-- **Start → Animations** toggles selection and backdrop transitions.
+- **Start → Appearance → Animations** toggles selection and backdrop transitions.
 
 ## Rename a game
 

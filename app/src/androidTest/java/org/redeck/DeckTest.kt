@@ -20,15 +20,17 @@ class DeckTest {
     private lateinit var pad: Controls
     private val cues = mutableListOf<Cue>()
     private var launched: String? = null
+    private var launchCount = 0
+    private val external = mutableStateOf(false)
     private val apps = listOf("Aster", "Boreal", "Coast").map {
         Installed("test.$it", it, true, 0)
     }
     private val state = mutableStateOf(Library(reconcile(apps, emptyList()), Settings(animate = false)))
 
-    private fun render() {
+    private fun render(pulseIdleMillis: Long = 45_000L) {
         compose.setContent {
             pad = androidx.compose.runtime.remember { Controls() }
-            Deck(state.value, pad, { launched = it }, { id, change ->
+            Deck(state.value, pad, { launched = it; launchCount++ }, { id, change ->
                 state.value = state.value.copy(apps = state.value.apps.map {
                     if (it.id == id) it.copy(info = change(it.info)) else it
                 })
@@ -36,7 +38,12 @@ class DeckTest {
                 state.value = state.value.copy(apps = state.value.apps.map {
                     if (it.id == id) it.copy(info = it.info.copy(shell = look.shell.name, crop = look.crop.name)) else it
                 })
-            })
+            }, externalDisplay = external.value, pulseIdleMillis = pulseIdleMillis)
+        }
+        // A cold emulator can install the app before the first window attaches.
+        compose.waitUntil(8000) {
+            runCatching { compose.onAllNodesWithText("All games").fetchSemanticsNodes().isNotEmpty() }
+                .getOrDefault(false)
         }
     }
 
@@ -163,7 +170,7 @@ class DeckTest {
     @Test fun musicAndEffectsHaveIndependentControls() {
         render()
         press(KeyEvent.KEYCODE_BUTTON_START)
-        repeat(6) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(3) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
         press(KeyEvent.KEYCODE_BUTTON_A)
         assertEquals(AudioSettings(), state.value.settings.audio)
         compose.onNodeWithText("Background music").performClick()
@@ -194,11 +201,13 @@ class DeckTest {
     @Test fun cyclingThemesPreservesFocusLaunchAndBack() {
         render()
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        for (theme in listOf(ShelfTheme.Retro, ShelfTheme.Solo, ShelfTheme.Graphite)) {
+        for (theme in listOf(ShelfTheme.Retro, ShelfTheme.Solo, ShelfTheme.Prism, ShelfTheme.Relay, ShelfTheme.Graphite)) {
             press(KeyEvent.KEYCODE_BUTTON_START)
             press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_BUTTON_A)
-            compose.onNodeWithText(theme.name).assertIsDisplayed()
-            press(KeyEvent.KEYCODE_BUTTON_B)
+            compose.onNodeWithText("Theme").performClick()
+            compose.onNodeWithText(theme.name).performClick()
+            assertEquals(theme, state.value.settings.theme)
+            press(KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_B)
             compose.onNodeWithContentDescription("Boreal").assertIsSelected().assertIsDisplayed()
             press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_A)
             assertEquals("test.Coast", launched)
@@ -209,6 +218,36 @@ class DeckTest {
             compose.onNodeWithContentDescription("Coast").assertIsSelected()
             press(KeyEvent.KEYCODE_DPAD_LEFT)
         }
+    }
+
+    @Test fun relayCancelsOrLaunchesExactlyOnce() {
+        state.value = state.value.copy(settings = Settings(theme = ShelfTheme.Relay, animate = true))
+        render()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        press(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B)
+        assertNull(launched)
+        press(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_A)
+        compose.waitUntil(3000) { launched != null }
+        assertEquals("test.Boreal", launched)
+        assertEquals(1, launchCount)
+    }
+
+    @Test fun pulseWakesWithoutLaunchingAndKeepsTheSelection() {
+        state.value = state.value.copy(settings = Settings(pulseOnDisplay = true, animate = false))
+        render(pulseIdleMillis = 900)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.onNodeWithText("PRESS ANY BUTTON TO WAKE").assertDoesNotExist()
+        compose.runOnIdle { external.value = true }
+        compose.waitUntil(4000) { compose.onAllNodesWithText("PRESS ANY BUTTON TO WAKE").fetchSemanticsNodes().isNotEmpty() }
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        assertNull(launched)
+        compose.onNodeWithText("PRESS ANY BUTTON TO WAKE").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Boreal").assertIsSelected()
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        assertEquals("test.Boreal", launched)
+        compose.waitUntil(4000) { compose.onAllNodesWithText("PRESS ANY BUTTON TO WAKE").fetchSemanticsNodes().isNotEmpty() }
+        compose.runOnIdle { external.value = false }
+        compose.onNodeWithText("PRESS ANY BUTTON TO WAKE").assertDoesNotExist()
     }
 
     @Test fun rapidInputLaunchesFocusedGameAndHandlesRemoval() {

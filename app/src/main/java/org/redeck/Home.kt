@@ -110,13 +110,16 @@ private fun Shoulder(secondary: Color, label: String, click: () -> Unit) {
 @Composable
 fun Home(games: List<Game>, view: Shelf, index: Int, theme: ShelfTheme, animate: Boolean, confirm: String,
          select: (Int) -> Unit, switch: (Shelf) -> Unit, primary: () -> Unit,
-         favorite: () -> Unit, options: () -> Unit, menu: () -> Unit, manage: () -> Unit) {
+         favorite: () -> Unit, options: () -> Unit, menu: () -> Unit, manage: () -> Unit,
+         relayLoading: Boolean = false) {
     val game = games.getOrNull(index)
     val graphite = theme == ShelfTheme.Graphite
     when (theme) {
         ShelfTheme.Graphite -> Backdrop(game, animate)
         ShelfTheme.Retro -> Box(Modifier.fillMaxSize().background(RetroCream))
         ShelfTheme.Solo -> SoloBackdrop(game)
+        ShelfTheme.Prism -> PrismBackdrop(game, animate)
+        ShelfTheme.Relay -> Box(Modifier.fillMaxSize().background(Color(0xFF131419)))
     }
     ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal, color = theme.foreground)) {
@@ -147,6 +150,10 @@ fun Home(games: List<Game>, view: Shelf, index: Int, theme: ShelfTheme, animate:
                             }
                         }
                     }
+                }
+                ShelfTheme.Prism, ShelfTheme.Relay -> {
+                    ModernShelf(games, index, theme, animate, relayLoading, select,
+                        Modifier.weight(1f)) { Heading(game, view, theme, showPlatform = false) }
                 }
                 ShelfTheme.Solo -> {
                     Row(Modifier.fillMaxWidth().weight(1f).padding(start = 49.dp, end = 27.dp),
@@ -200,12 +207,13 @@ private fun Count(count: String, theme: ShelfTheme) {
 }
 
 @Composable
-private fun Heading(game: Game?, view: Shelf, theme: ShelfTheme) {
+private fun Heading(game: Game?, view: Shelf, theme: ShelfTheme, showPlatform: Boolean = true) {
     val light = theme == ShelfTheme.Retro
     val weight = when (theme) {
         ShelfTheme.Graphite -> FontWeight.Medium
         ShelfTheme.Retro -> FontWeight.Black
         ShelfTheme.Solo -> FontWeight.Normal
+        ShelfTheme.Prism, ShelfTheme.Relay -> FontWeight.ExtraBold
     }
     Column {
         if (game == null) {
@@ -223,7 +231,7 @@ private fun Heading(game: Game?, view: Shelf, theme: ShelfTheme) {
             return@Column
         }
         val tag = if (light) theme.secondary else theme.accent
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (showPlatform) Row(verticalAlignment = Alignment.CenterVertically) {
             Text("ANDROID", color = tag, fontWeight = FontWeight.Medium, fontSize = 12.sp, letterSpacing = 1.7.sp)
             if (game.info.favorite) {
                 Spacer(Modifier.width(9.dp))

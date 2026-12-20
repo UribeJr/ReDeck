@@ -21,16 +21,29 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
 private enum class Page(val title: String) {
-    Home(""), Menu("Settings"), Audio("Audio"), Library("Manage library"), Options("Game options"),
+    Home(""), Menu("Settings"), Appearance("Appearance"), Themes("Choose a theme"),
+    ControlsMenu("Controls"), Audio("Audio"), Library("Manage library"), Options("Game options"),
     ArtMenu("Artwork"), Workshop("Cartridge Workshop"), PortCard("Port Card"), Rename("Rename game"), About("About ReDeck")
 }
 private enum class PortField(val label: String, val limit: Int) { Link("Project link", 512), Notes("My notes", 500) }
-private class Choice(val title: String, val value: String = "", val app: Installed? = null, val action: () -> Unit)
+private class Choice(
+    val title: String, val value: String = "", val app: Installed? = null,
+    val description: String? = null, val opensPage: Boolean = false, val action: () -> Unit
+)
+private val settingsSections = listOf(Page.Library, Page.Appearance, Page.ControlsMenu, Page.Audio, Page.About)
+private val themeDescriptions = mapOf(
+    "Graphite" to "Raised cartridges and your custom backgrounds",
+    "Retro" to "A cream shelf with blue and orange accents",
+    "Solo" to "One large cover with a thumbnail strip",
+    "Prism" to "Ambient light takes its color from the cover",
+    "Relay" to "The cartridge clicks into place when you play"
+)
 private fun <T> List<T>.cycle(value: T, delta: Int = 1) = get((indexOf(value) + delta).mod(size))
 private val letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.'!".map { it.toString() }
 private val commands = listOf("Space", "Delete", "Clear", "Case", "Save")
@@ -41,9 +54,11 @@ fun Deck(
     edit: (String, (Customization) -> Customization) -> Unit,
     configure: ((Settings) -> Settings) -> Unit, artwork: (String, Art, Boolean) -> Unit, exit: () -> Unit,
     sound: (Cue) -> Unit = {}, hasMusic: Boolean = false,
-    saveLook: (String, WorkshopLook) -> Unit = { _, _ -> }
+    saveLook: (String, WorkshopLook) -> Unit = { _, _ -> },
+    externalDisplay: Boolean = false, activeWindow: Boolean = true, pulseIdleMillis: Long = 45_000L
 ) {
     val settings = library.settings
+    val animate = settings.animate && android.animation.ValueAnimator.areAnimatorsEnabled()
     var view by rememberSaveable { mutableStateOf(settings.initial) }
     var selected by rememberSaveable { mutableStateOf(settings.last) }
     var position by rememberSaveable { mutableIntStateOf(0) }
@@ -56,7 +71,48 @@ fun Deck(
     val index = currentIndex()
     fun currentGame() = games.getOrNull(currentIndex())
     var page by rememberSaveable { mutableStateOf(Page.Home) }
+    var pulse by remember { mutableStateOf(false) }
+    var autoPulse by remember { mutableStateOf(false) }
+    var activityTick by remember { mutableIntStateOf(0) }
+    var relayTarget by remember { mutableStateOf<String?>(null) }
+    val latestGames by rememberUpdatedState(games)
+    val latestPlay by rememberUpdatedState(play)
+    val latestActive by rememberUpdatedState(activeWindow)
+    val pulseEligible = settings.pulseOnDisplay && externalDisplay && activeWindow
+    LaunchedEffect(pulseEligible, page, games.isEmpty(), activityTick, pulse, relayTarget) {
+        if (pulseEligible && page == Page.Home && games.isNotEmpty() && !pulse && relayTarget == null) {
+            delay(pulseIdleMillis)
+            autoPulse = true
+            pulse = true
+        }
+    }
+    LaunchedEffect(activeWindow, pulseEligible, games.isEmpty()) {
+        if (!activeWindow || games.isEmpty() || (autoPulse && !pulseEligible)) {
+            pulse = false
+            autoPulse = false
+        }
+        if (!activeWindow) relayTarget = null
+    }
+    LaunchedEffect(relayTarget, activeWindow, settings.theme, animate) {
+        val id = relayTarget ?: return@LaunchedEffect
+        if (!activeWindow || settings.theme != ShelfTheme.Relay) { relayTarget = null; return@LaunchedEffect }
+        if (animate) delay(RELAY_LAUNCH_MS)
+        if (relayTarget == id) {
+            relayTarget = null
+            if (latestActive && latestGames.any { it.id == id }) latestPlay(id)
+        }
+    }
+    fun noteActivity() { activityTick++ }
+    fun wakePulse() { pulse = false; autoPulse = false; noteActivity() }
+    fun enterPulse() {
+        // Manual preview is available even without an external display.
+        if (games.isEmpty()) return
+        page = Page.Home
+        autoPulse = false
+        pulse = true
+    }
     var cursor by rememberSaveable { mutableIntStateOf(0) }
+    var libraryFromSettings by rememberSaveable { mutableStateOf(false) }
     var target by rememberSaveable { mutableStateOf("") }
     var draft by rememberSaveable { mutableStateOf("") }
     var upper by rememberSaveable { mutableStateOf(true) }
@@ -165,13 +221,18 @@ fun Deck(
         cue(Cue.Confirm)
         open(next)
     }
+    fun enterLibrary() {
+        libraryFromSettings = false
+        enter(Page.Library)
+    }
     fun back() {
         cue(Cue.Back)
         when (page) {
             Page.Home -> if (view != Shelf.All) view = Shelf.All else exit()
-            Page.About -> open(Page.Menu, 7)
-            Page.Audio -> open(Page.Menu, 6)
-            Page.Library -> open(Page.Home)
+            Page.Appearance, Page.ControlsMenu, Page.Audio, Page.About ->
+                open(Page.Menu, settingsSections.indexOf(page))
+            Page.Themes -> open(Page.Appearance)
+            Page.Library -> if (libraryFromSettings) open(Page.Menu) else open(Page.Home)
             Page.ArtMenu -> open(Page.Options, 1)
             Page.PortCard -> open(Page.Options, 2)
             Page.Workshop -> if (!workshopBusy) { look = null; open(Page.Options, 3) }
@@ -179,9 +240,17 @@ fun Deck(
             else -> open(Page.Home)
         }
     }
-    BackHandler { back() }
+    BackHandler {
+        when {
+            pulse -> wakePulse()
+            relayTarget != null -> relayTarget = null
+            else -> back()
+        }
+    }
 
     fun select(i: Int) {
+        if (relayTarget != null || pulse) return
+        noteActivity()
         if (i in games.indices) {
             if (i != currentIndex()) cue(Cue.Move)
             position = i
@@ -190,6 +259,8 @@ fun Deck(
     }
     LaunchedEffect(view, games) { select(currentIndex()) }
     fun switch(next: Shelf) {
+        if (relayTarget != null || pulse) return
+        noteActivity()
         if (view != next) {
             cue(Cue.Snap)
             position = 0
@@ -197,10 +268,15 @@ fun Deck(
         }
     }
     fun primary() {
+        if (!activeWindow || relayTarget != null || pulse) return
+        noteActivity()
         val game = currentGame()
         when {
-            game != null -> { cue(Cue.Launch); play(game.id) }
-            view == Shelf.All -> enter(Page.Library)
+            game != null -> {
+                cue(Cue.Launch)
+                if (settings.theme == ShelfTheme.Relay && animate) relayTarget = game.id else play(game.id)
+            }
+            view == Shelf.All -> enterLibrary()
             else -> switch(Shelf.All)
         }
     }
@@ -227,22 +303,50 @@ fun Deck(
     val rows = buildList {
         when (page) {
             Page.Menu -> {
-                add(Choice("Manage library", "${library.apps.count { it.visible }} games") { open(Page.Library) })
-                add(Choice("Theme", settings.theme.name) {
-                    configure { it.copy(theme = ShelfTheme.entries.cycle(it.theme)) }
+                add(Choice(Page.Library.title, "${library.apps.count { it.visible }} games",
+                    description = "Add or hide installed apps", opensPage = true) {
+                    libraryFromSettings = true
+                    open(Page.Library)
                 })
+                add(Choice(Page.Appearance.title, settings.theme.name,
+                    description = "Themes, motion and Pulse", opensPage = true) { open(Page.Appearance) })
+                add(Choice(Page.ControlsMenu.title, description = "Buttons, startup shelf and sorting",
+                    opensPage = true) { open(Page.ControlsMenu) })
+                add(Choice(Page.Audio.title, description = "Menu sounds and background music",
+                    opensPage = true) { open(Page.Audio) })
+                add(Choice(Page.About.title, description = "Version and local data",
+                    opensPage = true) { open(Page.About) })
+            }
+            Page.Appearance -> {
+                add(Choice("Theme", settings.theme.name, opensPage = true) {
+                    open(Page.Themes, settings.theme.ordinal)
+                })
+                add(Choice("Animations", if (settings.animate) "On" else "Off") {
+                    configure { it.copy(animate = !it.animate) }
+                })
+                add(Choice("Pulse on external display", if (settings.pulseOnDisplay) "On" else "Off") {
+                    configure { it.copy(pulseOnDisplay = !it.pulseOnDisplay) }
+                })
+                add(Choice("Preview Pulse", opensPage = games.isNotEmpty(),
+                    description = if (games.isEmpty()) "Open a shelf with games to preview" else null) {
+                    enterPulse()
+                })
+            }
+            Page.Themes -> ShelfTheme.entries.forEach { theme ->
+                add(Choice(theme.name, if (settings.theme == theme) "In use" else "",
+                    description = themeDescriptions[theme.name]) {
+                    configure { it.copy(theme = theme) }
+                    open(Page.Appearance)
+                })
+            }
+            Page.ControlsMenu -> {
+                add(Choice("Confirm button", confirm) { configure { it.copy(swap = !it.swap) } })
                 add(Choice("Default view", settings.initial.title) {
                     configure { it.copy(initial = Shelf.entries.cycle(it.initial)) }
                 })
                 add(Choice("Sort games", settings.order.title) {
                     configure { it.copy(order = Order.entries.cycle(it.order)) }
                 })
-                add(Choice("Confirm button", confirm) { configure { it.copy(swap = !it.swap) } })
-                add(Choice("Animations", if (settings.animate) "On" else "Off") {
-                    configure { it.copy(animate = !it.animate) }
-                })
-                add(Choice("Audio") { open(Page.Audio) })
-                add(Choice("About ReDeck") { open(Page.About) })
             }
             Page.Audio -> {
                 fun update(change: (AudioSettings) -> AudioSettings) {
@@ -365,11 +469,17 @@ fun Deck(
     }
     val active = cursor.coerceAtMost(lastRow)
     fun handle(raw: Press) {
+        noteActivity()
+        if (pulse) { wakePulse(); return }
         if (portField != null) return
         val key = when (raw) {
             Press.A -> if (settings.swap) Press.Back else Press.Enter
             Press.B -> if (settings.swap) Press.Enter else Press.Back
             else -> raw
+        }
+        if (relayTarget != null) {
+            if (key == Press.Back) relayTarget = null
+            return
         }
         if (key == Press.Back) return back()
         val before = cursor
@@ -421,14 +531,20 @@ fun Deck(
         CompositionLocalProvider(LocalDensity provides Density(density)) {
             ProvideTextStyle(androidx.compose.ui.text.TextStyle(fontFamily = Manrope,
                 fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)) {
-                Home(games, view, index, settings.theme, settings.animate, confirm, ::select, ::switch, ::primary,
-                    ::favorite, ::options, { enter(Page.Menu) }, { enter(Page.Library) })
+                Home(games, view, index, settings.theme, animate, confirm, ::select, ::switch, ::primary,
+                    ::favorite, ::options, { enter(Page.Menu) }, ::enterLibrary, relayTarget != null)
+                if (relayTarget != null) Box(Modifier.fillMaxSize().clickable { relayTarget = null })
+                if (pulse) PulseStage(games, index, animate, ::wakePulse)
                 if (page != Page.Home) {
                     val subtitle = when (page) {
                         Page.Library -> if (rows.isEmpty()) "No launchable apps found." else "Select installed apps to add or hide."
+                        Page.Menu -> "Choose what you want to change."
+                        Page.Appearance -> "Make ReDeck look and move the way you like."
+                        Page.Themes -> "Same games and cover art in every theme."
+                        Page.ControlsMenu -> "Change how the shelf starts and how you move through it."
                         Page.Options, Page.ArtMenu, Page.PortCard -> item?.title
                         Page.Audio -> if (hasMusic) "Lofi Relaxing  •  VelarioMusic" else "No music bundled in this build."
-                        Page.About -> "Your games. One deck.\n\nVersion 0.3.0  •  Free and open source\nAll library data stays on this device."
+                        Page.About -> "Your games. One deck.\n\nVersion 0.4.0  •  Free and open source\nAll library data stays on this device."
                         else -> null
                     }
                     Panel(page, subtitle, rows, active, confirm, cancel, ::back, ::activate,
@@ -485,8 +601,19 @@ private fun Panel(page: Page, subtitle: String?, rows: List<Choice>, active: Int
                   cancel: String, back: () -> Unit, activate: (Int) -> Unit,
                   details: List<Pair<String, String>>, keyboard: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(.56f)).clickable(onClick = back))
-    Column(Modifier.fillMaxHeight().width(if (page == Page.Rename || page == Page.PortCard) 500.dp else 365.dp)
-        .background(Ink).padding(23.dp)) {
+    val inSettings = page == Page.Menu || page == Page.Themes || page in settingsSections
+    val width = when {
+        page == Page.Rename || page == Page.PortCard -> 500.dp
+        inSettings -> 398.dp
+        else -> 365.dp
+    }
+    Column(Modifier.fillMaxHeight().width(width).background(Ink).padding(23.dp)) {
+        val breadcrumb = when (page) {
+            Page.Themes -> "SETTINGS / APPEARANCE"
+            Page.Appearance, Page.ControlsMenu, Page.Audio, Page.About -> "SETTINGS"
+            else -> null
+        }
+        if (breadcrumb != null) Text(breadcrumb, color = Mint, fontSize = 10.sp, letterSpacing = 1.2.sp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(page.title, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
             Hint(cancel, "Back", action = back)
@@ -506,14 +633,25 @@ private fun Panel(page: Page, subtitle: String?, rows: List<Choice>, active: Int
             LazyColumn(Modifier.weight(1f), state = scroll, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 itemsIndexed(rows) { i, choice ->
                     val focused = i == active
-                    Row(Modifier.fillMaxWidth().height(43.dp).clip(RoundedCornerShape(9.dp))
-                        .background(if (focused) Mint else SurfaceColor)
+                    val foreground = if (focused) Ink else Color.White
+                    val secondary = if (focused) Ink.copy(alpha = .8f) else Pale
+                    Row(Modifier.fillMaxWidth().height(if (choice.description == null) 43.dp else 44.dp)
+                        .clip(RoundedCornerShape(9.dp)).background(if (focused) Mint else SurfaceColor)
                         .clickable { activate(i) }.padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         choice.app?.let { TileIcon(it, Modifier.size(29.dp)); Spacer(Modifier.width(10.dp)) }
-                        Text(choice.title, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            color = if (focused) Ink else Color.White)
-                        Text(choice.value, color = if (focused) Ink else Pale, fontSize = 12.sp)
+                        Column(Modifier.weight(1f)) {
+                            Text(choice.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                color = foreground)
+                            choice.description?.let {
+                                Text(it, color = secondary, fontSize = 11.sp, maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        if (choice.value.isNotEmpty()) Text(choice.value, color = secondary, fontSize = 12.sp,
+                            modifier = Modifier.padding(start = 8.dp))
+                        if (choice.opensPage) Text("›", color = foreground, fontSize = 18.sp,
+                            modifier = Modifier.padding(start = 8.dp))
                     }
                 }
                 itemsIndexed(details) { i, (label, value) ->

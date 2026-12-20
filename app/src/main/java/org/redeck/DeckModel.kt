@@ -21,6 +21,7 @@ private val defaultView = stringPreferencesKey("view")
 private val sorting = stringPreferencesKey("sorting")
 private val invert = booleanPreferencesKey("invert")
 private val shelfTheme = stringPreferencesKey("theme")
+private val pulseOnDisplay = booleanPreferencesKey("pulseOnDisplay")
 private val motion = booleanPreferencesKey("motion")
 private val lastGame = stringPreferencesKey("lastGame")
 
@@ -30,7 +31,7 @@ private val effectsVolume = stringPreferencesKey("effectsVolume")
 private val musicVolume = stringPreferencesKey("musicVolume")
 
 enum class ShelfTheme {
-    Graphite, Retro, Solo;
+    Graphite, Retro, Solo, Prism, Relay;
 
     companion object {
         fun fromStored(name: String?): ShelfTheme =
@@ -40,7 +41,8 @@ enum class ShelfTheme {
 
 data class Settings(val initial: Shelf = Shelf.All, val order: Order = Order.Title,
                     val swap: Boolean = false, val animate: Boolean = true, val last: String? = null,
-                    val audio: AudioSettings = AudioSettings(), val theme: ShelfTheme = ShelfTheme.Graphite)
+                    val audio: AudioSettings = AudioSettings(), val theme: ShelfTheme = ShelfTheme.Graphite,
+                    val pulseOnDisplay: Boolean = false)
 data class Library(val apps: List<Game>, val settings: Settings)
 
 internal val libraryMigration1To2 = object : Migration(1, 2) {
@@ -69,7 +71,7 @@ class DeckModel(private val context: Application) : AndroidViewModel(context) {
             AudioSettings(p[effectsEnabled] ?: true, p[musicEnabled] ?: true,
                 Volume.entries.find { it.name == p[effectsVolume] } ?: Volume.Medium,
                 Volume.entries.find { it.name == p[musicVolume] } ?: Volume.Low),
-            ShelfTheme.fromStored(p[shelfTheme]))
+            ShelfTheme.fromStored(p[shelfTheme]), p[pulseOnDisplay] ?: false)
 
     private val preferences = context.settings.data.catch {
         if (it is IOException) emit(emptyPreferences()) else throw it
@@ -104,6 +106,7 @@ class DeckModel(private val context: Application) : AndroidViewModel(context) {
             it[sorting] = s.order.name
             it[invert] = s.swap
             it[motion] = s.animate
+            it[pulseOnDisplay] = s.pulseOnDisplay
             it[shelfTheme] = s.theme.name
             it[effectsEnabled] = s.audio.effects
             it[musicEnabled] = s.audio.music
