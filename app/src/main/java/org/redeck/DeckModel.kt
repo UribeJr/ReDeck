@@ -9,6 +9,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.io.File
@@ -41,8 +43,23 @@ data class Settings(val initial: Shelf = Shelf.All, val order: Order = Order.Tit
                     val audio: AudioSettings = AudioSettings(), val theme: ShelfTheme = ShelfTheme.Graphite)
 data class Library(val apps: List<Game>, val settings: Settings)
 
+internal val libraryMigration1To2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE Customization ADD COLUMN projectUrl TEXT")
+        db.execSQL("ALTER TABLE Customization ADD COLUMN portNotes TEXT")
+    }
+}
+
+internal val libraryMigration2To3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE Customization ADD COLUMN shell TEXT")
+        db.execSQL("ALTER TABLE Customization ADD COLUMN crop TEXT")
+    }
+}
+
 class DeckModel(private val context: Application) : AndroidViewModel(context) {
-    private val db = Room.databaseBuilder(context, LibraryDb::class.java, "library.db").build()
+    private val db = Room.databaseBuilder(context, LibraryDb::class.java, "library.db")
+        .addMigrations(libraryMigration1To2, libraryMigration2To3).build()
     private val dao = db.games()
     private val packages = MutableStateFlow<List<Installed>?>(null)
     private fun readSettings(p: Preferences) =
@@ -119,6 +136,31 @@ class DeckModel(private val context: Application) : AndroidViewModel(context) {
         } catch (_: Exception) {
             newFile?.delete()
             notices.emit("Couldn’t save artwork. Choose an image under 32 MB.")
+        }
+    }
+
+    fun saveLook(id: String, look: WorkshopLook) = viewModelScope.launch(Dispatchers.IO) {
+        var fresh: File? = null
+        try {
+            val bytes = look.cover
+            if (bytes != null) {
+                fresh = File.createTempFile("art", ".img", context.filesDir)
+                fresh.writeBytes(bytes)
+            }
+            var old: String? = null
+            dao.update(id) {
+                if (fresh != null) old = it.tile
+                it.copy(shell = look.shell.takeUnless { value -> value == ShellColor.Standard }?.name,
+                    crop = look.crop.takeUnless { value -> value == CoverCrop.Fill }?.name,
+                    tile = fresh?.absolutePath ?: it.tile)
+            }
+            fresh = null
+            old?.let { File(it).delete() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            fresh?.delete()
+            notices.emit("Couldn’t save the cartridge look.")
         }
     }
 

@@ -4,11 +4,11 @@
 
 ReDeck is a free, open-source gaming frontend for Android handhelds. Browse your installed Android games, native ports, recompilations and decompilations on one shelf. Press **A** to launch a game. When you return, the same game stays selected.
 
-**[Download ReDeck v0.2.1-alpha for Android](https://github.com/UribeJr/ReDeck/releases/download/v0.2.1-alpha/ReDeck-0.2.1-alpha.apk)** · 13.6 MiB · Android 8.0+ · [Release notes and checksum](https://github.com/UribeJr/ReDeck/releases/tag/v0.2.1-alpha)
+**[Download ReDeck v0.3.0-alpha for Android](https://github.com/UribeJr/ReDeck/releases/download/v0.3.0-alpha/ReDeck-0.3.0-alpha.apk)** · Android 8.0+ · [Release notes and checksum](https://github.com/UribeJr/ReDeck/releases/tag/v0.3.0-alpha)
 
 ![Retro shows Cloudbound as a raised blue cartridge on a cream shelf. A heart marks it as a favorite.](docs/retro.png)
 
-**New in 0.2.1** · Retro replaces Porcelain. Six softer sounds accompany navigation, confirmation and launch. [Hear the six cues in four seconds (WAV)](https://raw.githubusercontent.com/UribeJr/ReDeck/main/docs/ui-sounds.wav)
+**New in 0.3.0** · Style and share a cartridge look in [Cartridge Workshop](docs/playing.md#cartridge-workshop), or save build details and personal setup notes in [Port Cards](docs/playing.md#port-cards).
 
 [Install or update](#install-or-update) · [Player guide](docs/playing.md) · [Build from source](docs/development.md) · [Changelog](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
 
@@ -48,6 +48,8 @@ The screenshots show six fictional games on an Android 13 emulator. Your shelf s
 | **X** | Add or remove a favorite. |
 | **L1 / R1** | Switch between All games, Favorites and Recently played. |
 | **Y → Rename game** | [Edit the title](docs/playing.md#rename-a-game) without changing the installed app. |
+| **Y → Cartridge Workshop** | Preview shell colors and crops, or export and import a look. |
+| **Y → Port Card** | Check an installed build, open project notes, or save private device notes. |
 | **Y → Artwork** | [Import a cover, background or logo](docs/playing.md#artwork) from the device. |
 | **Start → Audio** | [Adjust or mute UI sounds and lo-fi music](docs/playing.md#sound-and-music) independently. |
 | **Start → Confirm button** | Swap A and B. The on-screen hints follow your choice. |

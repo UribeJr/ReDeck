@@ -1,6 +1,12 @@
 # Changelog
 
-[Download the current alpha](https://github.com/UribeJr/ReDeck/releases/tag/v0.2.1-alpha) · [Install or update](README.md#install-or-update) · [Player guide](docs/playing.md)
+[Download the current alpha](https://github.com/UribeJr/ReDeck/releases/tag/v0.3.0-alpha) · [Install or update](README.md#install-or-update) · [Player guide](docs/playing.md)
+
+## 0.3.0 — Cartridge Workshop and Port Cards
+
+- Preview shell colors and cover crops for any installed game. Save and import portable cartridge looks with optional cover art.
+- See the installed build, store a project link and keep private setup notes in Port Cards. Bundled references are dated, not an update service.
+- One-button Play and offline operation are unchanged. Existing library customizations migrate in place.
 
 ## 0.2.1 — Retro and softer sounds
 

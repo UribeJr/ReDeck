@@ -3,6 +3,7 @@ package org.redeck
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 
@@ -19,7 +20,11 @@ data class Customization(
     val played: Long = 0,
     val background: String? = null,
     val tile: String? = null,
-    val logo: String? = null
+    val logo: String? = null,
+    val projectUrl: String? = null,
+    val portNotes: String? = null,
+    val shell: String? = null,
+    val crop: String? = null
 ) {
     fun art(type: Art) = when (type) {
         Art.Background -> background
@@ -45,12 +50,13 @@ interface GameDao {
     }
 }
 
-@Database(entities = [Customization::class], version = 1)
+@Database(entities = [Customization::class], version = 3)
 abstract class LibraryDb : RoomDatabase() {
     abstract fun games(): GameDao
 }
 
-data class Installed(val id: String, val label: String, val game: Boolean, val installed: Long, val version: Long = 0)
+data class Installed(val id: String, val label: String, val game: Boolean, val installed: Long, val updatedAt: Long = 0,
+                     val versionName: String? = null, val versionCode: Long? = null)
 data class Game(val app: Installed, val info: Customization = Customization(app.id)) {
     val title get() = info.name ?: app.label
     val visible get() = info.included ?: app.game
@@ -86,7 +92,8 @@ fun PackageManager.installed(self: String): List<Installed> {
                 val pkg = getPackageInfo(app.packageName, 0)
                 Installed(app.packageName, app.loadLabel(this).toString(),
                     app.category == ApplicationInfo.CATEGORY_GAME || app.flags and ApplicationInfo.FLAG_IS_GAME != 0,
-                    pkg.firstInstallTime, pkg.lastUpdateTime)
+                    pkg.firstInstallTime, pkg.lastUpdateTime, pkg.versionName,
+                    if (Build.VERSION.SDK_INT >= 28) pkg.longVersionCode else pkg.versionCode.toLong())
             } catch (_: PackageManager.NameNotFoundException) { null }
         }
 }

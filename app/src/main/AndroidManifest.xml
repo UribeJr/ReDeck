@@ -5,7 +5,7 @@
             <category android:name="android.intent.category.LAUNCHER"/>
         </intent>
     </queries>
-    <application android:label="ReDeck" android:icon="@drawable/ic_deck"
+    <application android:label="${redeckLabel}" android:icon="@drawable/ic_deck"
         android:theme="@style/Theme.ReDeck" android:allowBackup="false"
         android:fullBackupContent="false" android:dataExtractionRules="@xml/local_only"
         android:supportsRtl="true">

@@ -21,7 +21,7 @@ The Java version should start with 17. Gradle should print `BUILD SUCCESSFUL` an
 
 ## Install the debug build
 
-Use a dedicated test device or emulator. The debug build and GitHub APK both use `org.redeck` with different signing keys. **Keep your personal installation intact.** Use the [signed APK](../README.md#install-or-update) for upgrades.
+Use a dedicated test device or emulator. The default debug build and GitHub APK both use `org.redeck` with different signing keys. For a separate **ReDeck Preview** app with its own empty library, build with `./gradlew -PredeckPreview=true assembleDebug`. **Keep your personal installation intact.** Use the [signed APK](../README.md#install-or-update) for upgrades.
 
 On a test handheld, enable USB debugging in Developer options. Connect the device and approve your computer's key. Alternatively, start a landscape Android emulator. Use one device at a time for the commands below.
 

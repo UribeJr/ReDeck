@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }, exit = { moveTaskToBack(true) },
-                        sound = audio::play, hasMusic = audio.hasMusic)
+                        sound = audio::play, hasMusic = audio.hasMusic, saveLook = model::saveLook)
                 }
             }
         }

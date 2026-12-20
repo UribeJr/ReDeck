@@ -2,7 +2,7 @@
 
 [Install or update ReDeck](../README.md#install-or-update) · [Controls](#controls) · [Themes](#choose-a-theme) · [Sorting](#organize-games) · [Names](#rename-a-game) · [Artwork](#artwork) · [Audio](#sound-and-music) · [Troubleshooting](#troubleshooting)
 
-This guide covers ReDeck **v0.2.1-alpha**. The screenshots use fictional games on an Android 13 emulator. You can follow along with any launchable game in the same Android profile as ReDeck.
+This guide covers ReDeck **v0.3.0-alpha**. The screenshots use fictional games on an Android 13 emulator. You can follow along with any launchable game in the same Android profile as ReDeck.
 
 ## Find games
 
@@ -93,6 +93,18 @@ Select a game and press **Y → Artwork**. Choose a slot and select an image in 
 | Game logo | 800 × 400 | Replaces the text title. A transparent PNG works well. |
 
 Use an image up to 32 MiB and 16,384 pixels per side. Choose **Replace** to pick another file or **Remove** for the slot you want to clear. The original file stays on your device. Without a cover or logo, ReDeck shows the app icon or game title.
+
+## Cartridge Workshop
+
+Choose **Y → Cartridge Workshop** to style the selected game. Cycle shell colors, fit the whole cover or choose a tighter center crop, and preview it before selecting **Save look**. **Back** discards the draft. For a game without a cover, its Android icon stays visible inside the chosen shell.
+
+**Export look** saves the current color and crop plus a resized copy of the shelf cover (if present) as a ReDeck JSON file. It does not include games, saves, personal notes, backgrounds, logos, or image metadata. **Import look** loads a preview for the game you selected; it does not apply changes until you save. A look without a cover leaves the existing cover in place. Workshop covers accept PNG, JPEG and WebP up to 6 MiB; original artwork outside the Workshop is unchanged.
+
+## Port Cards
+
+Highlight any installed game and press **Y → Port Card**. The card shows the build Android reports, or **Not reported** if none is available. Add an HTTPS project link and use **My notes** for details such as what works docked or what you needed to set up. Notes are private to this device. Clear a field and save to remove your entry.
+
+A bundled project reference is labeled with its checked date. It is not a live update check or a claim that your copy came from the linked project. Release links open in your browser only when you select them. ReDeck does not download or install updates. Press **B** to return through game options to the same cartridge.
 
 ## Sound and music
 

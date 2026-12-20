@@ -1,6 +1,8 @@
 package org.redeck
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -12,14 +14,22 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 private enum class Page(val title: String) {
     Home(""), Menu("Settings"), Audio("Audio"), Library("Manage library"), Options("Game options"),
-    ArtMenu("Artwork"), Rename("Rename game"), About("About ReDeck")
+    ArtMenu("Artwork"), Workshop("Cartridge Workshop"), PortCard("Port Card"), Rename("Rename game"), About("About ReDeck")
 }
+private enum class PortField(val label: String, val limit: Int) { Link("Project link", 512), Notes("My notes", 500) }
 private class Choice(val title: String, val value: String = "", val app: Installed? = null, val action: () -> Unit)
 private fun <T> List<T>.cycle(value: T, delta: Int = 1) = get((indexOf(value) + delta).mod(size))
 private val letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.'!".map { it.toString() }
@@ -30,7 +40,8 @@ fun Deck(
     library: Library, controls: Controls, play: (String) -> Unit,
     edit: (String, (Customization) -> Customization) -> Unit,
     configure: ((Settings) -> Settings) -> Unit, artwork: (String, Art, Boolean) -> Unit, exit: () -> Unit,
-    sound: (Cue) -> Unit = {}, hasMusic: Boolean = false
+    sound: (Cue) -> Unit = {}, hasMusic: Boolean = false,
+    saveLook: (String, WorkshopLook) -> Unit = { _, _ -> }
 ) {
     val settings = library.settings
     var view by rememberSaveable { mutableStateOf(settings.initial) }
@@ -49,6 +60,99 @@ fun Deck(
     var target by rememberSaveable { mutableStateOf("") }
     var draft by rememberSaveable { mutableStateOf("") }
     var upper by rememberSaveable { mutableStateOf(true) }
+    var portField by rememberSaveable { mutableStateOf<PortField?>(null) }
+    var portDraft by rememberSaveable { mutableStateOf("") }
+    var linkFailed by rememberSaveable { mutableStateOf(false) }
+    val uriHandler = LocalUriHandler.current
+    var look by remember { mutableStateOf<WorkshopLook?>(null) }
+    var workshopNotice by remember { mutableStateOf("") }
+    var pendingExport by remember { mutableStateOf<ByteArray?>(null) }
+    var workshopBusy by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && page == Page.Workshop && look != null) {
+            workshopBusy = true
+            scope.launch {
+                try {
+                    val bytes = withContext(Dispatchers.IO) {
+                        requireNotNull(context.contentResolver.openInputStream(uri)).use {
+                            LookFile.validateCover(LookFile.readBytes(it, LookFile.maxCover))
+                        }
+                    }
+                    if (page == Page.Workshop) {
+                        look = look?.copy(cover = bytes)
+                        workshopNotice = "Cover preview. Save look to apply."
+                    }
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { workshopNotice = "Choose a PNG, JPEG, or WebP cover up to 6 MB." }
+                finally { workshopBusy = false }
+            }
+        }
+    }
+    val lookPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && page == Page.Workshop && look != null) {
+            workshopBusy = true
+            scope.launch {
+                try {
+                    val imported = withContext(Dispatchers.IO) {
+                        requireNotNull(context.contentResolver.openInputStream(uri)).use(LookFile::decode)
+                    }
+                    if (page == Page.Workshop) {
+                        look = imported
+                        workshopNotice = "Imported preview. Save look to apply to this game."
+                    }
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { workshopNotice = "Couldn’t read that ReDeck look. Nothing changed." }
+                finally { workshopBusy = false }
+            }
+        }
+    }
+    val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val bytes = pendingExport
+        pendingExport = null
+        if (uri != null && bytes != null) {
+            workshopBusy = true
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(bytes) }
+                    }
+                    workshopNotice = "Look exported."
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { workshopNotice = "Couldn’t write that look file." }
+                finally { workshopBusy = false }
+            }
+        }
+    }
+    fun chooseDocument(launch: () -> Unit) {
+        if (workshopBusy) return
+        try { launch() } catch (_: android.content.ActivityNotFoundException) {
+            pendingExport = null
+            workshopNotice = "No file picker is available."
+        }
+    }
+    fun exportLook(game: Game, current: WorkshopLook) {
+        if (workshopBusy) return
+        workshopBusy = true
+        scope.launch {
+            try {
+                val bytes = withContext(Dispatchers.IO) {
+                    val localCover = current.cover ?: game.info.tile?.let { path ->
+                        File(path).inputStream().use { LookFile.readBytes(it, LookFile.maxCover) }
+                    }
+                    LookFile.encode(current.copy(cover = localCover))
+                }
+                if (page == Page.Workshop) {
+                    workshopBusy = false
+                    pendingExport = bytes
+                    chooseDocument { exportPicker.launch("cartridge.redeck-look.json") }
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { workshopNotice = "Use a PNG, JPEG, or WebP cover up to 6 MB before exporting." }
+            finally { workshopBusy = false }
+        }
+    }
     val confirm = if (settings.swap) "B" else "A"
     val cancel = if (settings.swap) "A" else "B"
 
@@ -69,6 +173,8 @@ fun Deck(
             Page.Audio -> open(Page.Menu, 6)
             Page.Library -> open(Page.Home)
             Page.ArtMenu -> open(Page.Options, 1)
+            Page.PortCard -> open(Page.Options, 2)
+            Page.Workshop -> if (!workshopBusy) { look = null; open(Page.Options, 3) }
             Page.Rename -> open(Page.Options)
             else -> open(Page.Home)
         }
@@ -108,8 +214,15 @@ fun Deck(
 
     val item = library.apps.find { it.id == target }
     LaunchedEffect(item, page) {
-        if (item == null && page in listOf(Page.Rename, Page.ArtMenu, Page.Options)) open(Page.Home)
+        if (item == null && page in listOf(Page.Rename, Page.ArtMenu, Page.Options, Page.PortCard, Page.Workshop)) {
+            portField = null
+            linkFailed = false
+            open(Page.Home)
+        }
     }
+    val reference = item?.let { portReference(it.id) }
+    val projectLink = item?.info?.projectUrl?.let(::safeProjectLink) ?: reference?.url
+    LaunchedEffect(page, look) { if (page == Page.Workshop && look == null) open(Page.Options, 3) }
     val renderedPage = page
     val rows = buildList {
         when (page) {
@@ -158,12 +271,53 @@ fun Deck(
             Page.Options -> if (item != null) {
                 add(Choice("Rename game") { draft = item.title; upper = true; open(Page.Rename) })
                 add(Choice("Artwork") { open(Page.ArtMenu) })
+                add(Choice("Port Card") { linkFailed = false; open(Page.PortCard) })
+                add(Choice("Cartridge Workshop") {
+                    look = WorkshopLook(ShellColor.read(item.info.shell), CoverCrop.read(item.info.crop))
+                    workshopNotice = ""
+                    open(Page.Workshop)
+                })
                 if (item.info.name != null) add(Choice("Restore original name") {
                     edit(item.id) { it.copy(name = null) }
                 })
                 add(Choice("Hide from library") {
                     edit(item.id) { it.copy(included = false) }
                     open(Page.Home)
+                })
+            }
+            Page.Workshop -> if (item != null) {
+                look?.let { current ->
+                    add(Choice("Shell color", current.shell.label) {
+                        if (!workshopBusy) look = look?.let { it.copy(shell = ShellColor.entries.cycle(it.shell)) }
+                    })
+                    add(Choice("Cover crop", current.crop.label) {
+                        if (!workshopBusy) look = look?.let { it.copy(crop = CoverCrop.entries.cycle(it.crop)) }
+                    })
+                    add(Choice("Choose cover") { chooseDocument { coverPicker.launch(arrayOf("image/png", "image/jpeg", "image/webp")) } })
+                    add(Choice("Import look") { chooseDocument { lookPicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) } })
+                    add(Choice("Export look") { exportLook(item, current) })
+                    add(Choice("Save look") {
+                        if (!workshopBusy) {
+                            saveLook(item.id, current)
+                            look = null
+                            open(Page.Options, 3)
+                        }
+                    })
+                }
+            }
+            Page.PortCard -> if (item != null) {
+                projectLink?.let { url ->
+                    add(Choice(if (item.info.projectUrl == null) "Open release notes" else "Open project link") {
+                        linkFailed = runCatching { uriHandler.openUri(url) }.isFailure
+                    })
+                }
+                add(Choice(if (item.info.projectUrl == null) "Add project link" else "Edit project link") {
+                    portDraft = item.info.projectUrl.orEmpty()
+                    portField = PortField.Link
+                })
+                add(Choice(if (item.info.portNotes.isNullOrBlank()) "Add my notes" else "Edit my notes") {
+                    portDraft = item.info.portNotes.orEmpty()
+                    portField = PortField.Notes
                 })
             }
             Page.ArtMenu -> if (item != null) Art.entries.forEach { type ->
@@ -175,6 +329,15 @@ fun Deck(
             else -> Unit
         }
     }
+    val details = if (page == Page.PortCard && item != null) buildList {
+        add("ON THIS DEVICE" to item.app.buildLabel())
+        if (reference != null) add("PROJECT REFERENCE · " + reference.checked to
+            (reference.release + "\n" + reference.note))
+        item.info.projectUrl?.let { add("PROJECT LINK" to it) }
+        item.info.portNotes?.let { add("MY NOTES · ON THIS DEVICE" to it) }
+        if (linkFailed) add("LINK COULDN’T OPEN" to "No browser was available for this link.")
+    } else emptyList()
+    val lastRow = rows.size + details.size - 1
     val currentRows by rememberUpdatedState(rows)
     fun activate(row: Int) {
         val choice = currentRows.getOrNull(row) ?: return
@@ -200,8 +363,9 @@ fun Deck(
             else -> if (draft.length < 80) draft += if (upper) letters[i] else letters[i].lowercase()
         }
     }
-    val active = cursor.coerceAtMost(rows.lastIndex)
+    val active = cursor.coerceAtMost(lastRow)
     fun handle(raw: Press) {
+        if (portField != null) return
         val key = when (raw) {
             Press.A -> if (settings.swap) Press.Back else Press.Enter
             Press.B -> if (settings.swap) Press.Enter else Press.Back
@@ -227,12 +391,12 @@ fun Deck(
         } else if (page != Page.Home) {
             if (page != renderedPage) return
             // Read live state for a D-pad move and confirm within the same frame.
-            val row = cursor.coerceAtMost(rows.lastIndex)
+            val row = cursor.coerceAtMost(lastRow)
             when (key) {
                 Press.Up, Press.Previous -> cursor = (row - if (key == Press.Up) 1 else 6).coerceAtLeast(0)
-                Press.Down, Press.Next -> cursor = (row + if (key == Press.Down) 1 else 6).coerceIn(0, rows.lastIndex.coerceAtLeast(0))
+                Press.Down, Press.Next -> cursor = (row + if (key == Press.Down) 1 else 6).coerceIn(0, lastRow.coerceAtLeast(0))
                 Press.Enter -> activate(row)
-                Press.Start -> { cue(Cue.Back); open(Page.Home) }
+                Press.Start -> { if (page == Page.Workshop) back() else { cue(Cue.Back); open(Page.Home) } }
                 else -> Unit
             }
         } else when (key) {
@@ -262,25 +426,66 @@ fun Deck(
                 if (page != Page.Home) {
                     val subtitle = when (page) {
                         Page.Library -> if (rows.isEmpty()) "No launchable apps found." else "Select installed apps to add or hide."
-                        Page.Options, Page.ArtMenu -> item?.title
+                        Page.Options, Page.ArtMenu, Page.PortCard -> item?.title
                         Page.Audio -> if (hasMusic) "Lofi Relaxing  •  VelarioMusic" else "No music bundled in this build."
-                        Page.About -> "Your games. One deck.\n\nVersion 0.2.1  •  Free and open source\nAll library data stays on this device."
+                        Page.About -> "Your games. One deck.\n\nVersion 0.3.0  •  Free and open source\nAll library data stays on this device."
                         else -> null
                     }
-                    Panel(page, subtitle, rows, active, confirm, cancel, ::back, ::activate) {
+                    Panel(page, subtitle, rows, active, confirm, cancel, ::back, ::activate,
+                        details = details) {
                         Keyboard(draft, upper, cursor, ::type)
+                    }
+                    if (page == Page.Workshop && item != null) {
+                        look?.let { current ->
+                            Column(Modifier.align(Alignment.CenterEnd).width(295.dp).padding(20.dp)
+                                .clip(RoundedCornerShape(16.dp)).background(Ink).padding(15.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("CARTRIDGE PREVIEW", color = Mint, fontSize = 11.sp, letterSpacing = 1.sp)
+                                Spacer(Modifier.height(10.dp))
+                                Cartridge(item, settings.theme, 154.dp, focused = true, draft = current)
+                                Spacer(Modifier.height(10.dp))
+                                Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 17.sp)
+                                Text(if (workshopBusy) "Working…" else workshopNotice.ifBlank {
+                                    "Save to apply. Exports include the cover, not games, saves, or notes."
+                                }, color = Pale, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
+                            }
+                        }
                     }
                 }
             }
         }
     }
+    portField?.let { field ->
+        val invalid = field == PortField.Link && portDraft.isNotBlank() && safeProjectLink(portDraft) == null
+        AlertDialog(
+            onDismissRequest = { portField = null },
+            title = { Text(field.label) },
+            text = { OutlinedTextField(portDraft, { if (it.length <= field.limit) portDraft = it },
+                singleLine = field == PortField.Link, maxLines = if (field == PortField.Link) 1 else 5,
+                label = { Text(if (field == PortField.Link) "HTTPS URL" else "Private device notes") },
+                isError = invalid,
+                supportingText = if (invalid) { { Text("Enter an HTTPS link without credentials.") } } else null,
+                modifier = Modifier.fillMaxWidth()) },
+            confirmButton = { TextButton(enabled = !invalid, onClick = {
+                item?.let { game ->
+                    val value = portDraft.trim()
+                    edit(game.id) { old -> if (field == PortField.Link) old.copy(projectUrl = safeProjectLink(value))
+                        else old.copy(portNotes = value.ifBlank { null }) }
+                }
+                portField = null
+                linkFailed = false
+            }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { portField = null }) { Text("Cancel") } }
+        )
+    }
 }
 
 @Composable
 private fun Panel(page: Page, subtitle: String?, rows: List<Choice>, active: Int, confirm: String,
-                  cancel: String, back: () -> Unit, activate: (Int) -> Unit, keyboard: @Composable () -> Unit) {
+                  cancel: String, back: () -> Unit, activate: (Int) -> Unit,
+                  details: List<Pair<String, String>>, keyboard: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(.56f)).clickable(onClick = back))
-    Column(Modifier.fillMaxHeight().width(if (page == Page.Rename) 500.dp else 365.dp)
+    Column(Modifier.fillMaxHeight().width(if (page == Page.Rename || page == Page.PortCard) 500.dp else 365.dp)
         .background(Ink).padding(23.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(page.title, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
@@ -292,10 +497,11 @@ private fun Panel(page: Page, subtitle: String?, rows: List<Choice>, active: Int
         if (page == Page.Rename) keyboard()
         else key(page) {
             val scroll = rememberLazyListState()
+            // Keep action focus independent of the informational blocks.
             LaunchedEffect(active) {
                 if (active >= 0 && scroll.layoutInfo.visibleItemsInfo.none {
                     it.index == active && it.offset >= 0 && it.offset + it.size <= scroll.layoutInfo.viewportEndOffset
-                }) scroll.scrollToItem((active - 2).coerceAtLeast(0))
+                }) scroll.scrollToItem(if (page == Page.PortCard) active else (active - 2).coerceAtLeast(0))
             }
             LazyColumn(Modifier.weight(1f), state = scroll, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 itemsIndexed(rows) { i, choice ->
@@ -310,9 +516,17 @@ private fun Panel(page: Page, subtitle: String?, rows: List<Choice>, active: Int
                         Text(choice.value, color = if (focused) Ink else Pale, fontSize = 12.sp)
                     }
                 }
+                itemsIndexed(details) { i, (label, value) ->
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp))
+                        .background(if (active == rows.size + i) SurfaceColor else Ink)
+                        .padding(horizontal = 12.dp, vertical = 5.dp)) {
+                        Text(label, color = Mint, fontSize = 11.sp, letterSpacing = 1.sp)
+                        Text(value, color = Color.White, lineHeight = 19.sp)
+                    }
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (active >= 0) Hint(confirm, "Select") { activate(active) }
+                if (active in rows.indices) Hint(confirm, "Select") { activate(active) }
                 if (page == Page.Library) Text("L1 / R1   Page", color = Pale, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterVertically))
             }
         }

@@ -32,7 +32,11 @@ class DeckTest {
                 state.value = state.value.copy(apps = state.value.apps.map {
                     if (it.id == id) it.copy(info = change(it.info)) else it
                 })
-            }, { state.value = state.value.copy(settings = it(state.value.settings)) }, { _, _, _ -> }, {}, sound = { cues += it }, hasMusic = true)
+            }, { state.value = state.value.copy(settings = it(state.value.settings)) }, { _, _, _ -> }, {}, sound = { cues += it }, hasMusic = true, saveLook = { id, look ->
+                state.value = state.value.copy(apps = state.value.apps.map {
+                    if (it.id == id) it.copy(info = it.info.copy(shell = look.shell.name, crop = look.crop.name)) else it
+                })
+            })
         }
     }
 
@@ -41,6 +45,102 @@ class DeckTest {
             codes.forEach { assertTrue(pad.key(KeyEvent(KeyEvent.ACTION_DOWN, it))) }
         }
         compose.waitForIdle()
+    }
+
+    @Test fun portCardStaysWithSelectedPackageAndBackRestoresPlay() {
+        state.value = state.value.copy(apps = state.value.apps.map {
+            if (it.id == "test.Boreal") it.copy(
+                app = it.app.copy(versionName = "1.4", versionCode = 14),
+                info = it.info.copy(name = "Boreal portable", included = true)) else it
+        })
+        render()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_Y)
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_BUTTON_A)
+        compose.onNodeWithText("Port Card").assertIsDisplayed()
+        compose.onNodeWithText("1.4 (14)").assertIsDisplayed()
+        compose.onNodeWithText("Add my notes").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Undocked only")
+        compose.onNodeWithText("Save").performClick()
+        compose.runOnIdle {
+            assertEquals("Undocked only", state.value.apps.single { it.id == "test.Boreal" }.info.portNotes)
+            assertNull(state.value.apps.single { it.id == "test.Aster" }.info.portNotes)
+        }
+        press(KeyEvent.KEYCODE_BUTTON_B)
+        compose.onNodeWithText("Game options").assertIsDisplayed()
+        press(KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_A)
+        assertEquals("test.Boreal", launched)
+    }
+
+    @Test fun portCardMigrationPreservesExistingCustomization() {
+        val name = "port-card-migration-test.db"
+        context.deleteDatabase(name)
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use {
+            it.execSQL("CREATE TABLE Customization (id TEXT NOT NULL PRIMARY KEY, name TEXT, included INTEGER, favorite INTEGER NOT NULL, played INTEGER NOT NULL, background TEXT, tile TEXT, logo TEXT)")
+            it.execSQL("INSERT INTO Customization VALUES ('test.port', 'Saved name', 1, 1, 10, NULL, 'saved-cover', NULL)")
+            it.version = 1
+        }
+        val db = Room.databaseBuilder(context, LibraryDb::class.java, name)
+            .addMigrations(libraryMigration1To2, libraryMigration2To3).build()
+        try {
+            runBlocking {
+                val old = requireNotNull(db.games().get("test.port"))
+                assertEquals("Saved name", old.name)
+                assertEquals("saved-cover", old.tile)
+                assertTrue(old.favorite)
+                assertNull(old.portNotes)
+                db.games().update(old.id) { it.copy(portNotes = "Good undocked") }
+                assertEquals("Good undocked", db.games().get(old.id)?.portNotes)
+            }
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test fun workshopPreviewsBeforeSaveAndRetainsSelectedGame() {
+        render()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_Y)
+        compose.onNodeWithText("Cartridge Workshop").performClick()
+        compose.onNodeWithText("CARTRIDGE PREVIEW").assertIsDisplayed()
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        compose.onNodeWithText("Cobalt").assertIsDisplayed()
+        compose.runOnIdle { assertNull(state.value.apps[1].info.shell) }
+        press(KeyEvent.KEYCODE_BUTTON_B)
+        compose.onNodeWithText("Game options").assertIsDisplayed()
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        compose.onNodeWithText("Theme default").assertIsDisplayed()
+        press(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_BUTTON_A)
+        compose.onNodeWithText("Fit entire cover").assertIsDisplayed()
+        repeat(4) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        compose.runOnIdle {
+            assertEquals("Cobalt", state.value.apps[1].info.shell)
+            assertEquals("Fit", state.value.apps[1].info.crop)
+            assertNull(state.value.apps[0].info.shell)
+        }
+        press(KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_A)
+        assertEquals("test.Boreal", launched)
+    }
+
+    @Test fun lookFileRoundTripsOnlyAppearanceAndRejectsBrokenInput() {
+        val bitmap = android.graphics.Bitmap.createBitmap(24, 24, android.graphics.Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(android.graphics.Color.MAGENTA)
+        val cover = java.io.ByteArrayOutputStream().use {
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            it.toByteArray()
+        }
+        bitmap.recycle()
+        val encoded = LookFile.encode(WorkshopLook(ShellColor.Jade, CoverCrop.Close, cover))
+        val decoded = LookFile.decode(encoded.inputStream())
+        assertEquals(ShellColor.Jade, decoded.shell)
+        assertEquals(CoverCrop.Close, decoded.crop)
+        assertNotNull(decoded.cover)
+        assertEquals(setOf("format", "version", "shell", "crop", "cover"),
+            org.json.JSONObject(encoded.decodeToString()).keys().asSequence().toSet())
+        assertNull(LookFile.decode(LookFile.encode(WorkshopLook(ShellColor.Standard, CoverCrop.Fill)).inputStream()).cover)
+        assertTrue(runCatching { LookFile.decode(encoded.decodeToString().replace("Jade", "Bad").byteInputStream()) }.isFailure)
+        assertTrue(runCatching { LookFile.decode("not a look".byteInputStream()) }.isFailure)
+        assertTrue(runCatching { LookFile.readBytes(ByteArray(9).inputStream(), 8) }.isFailure)
     }
 
     @Test fun onlyRealMovesMakeSoundAndTouchSharesControllerCues() {

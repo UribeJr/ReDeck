@@ -5,16 +5,27 @@ plugins {
     id("com.google.devtools.ksp") version "2.0.21-1.0.28"
 }
 
+val sideBySidePreview = providers.gradleProperty("redeckPreview").orNull == "true"
+
 android {
     namespace = "org.redeck"
     compileSdk = 34
     defaultConfig {
         applicationId = "org.redeck"
+        manifestPlaceholders["redeckLabel"] = "ReDeck"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.2.1"
+        versionCode = 5
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    buildTypes {
+        debug {
+            if (sideBySidePreview) {
+                applicationIdSuffix = ".preview"
+                manifestPlaceholders["redeckLabel"] = "ReDeck Preview"
+            }
+        }
     }
     buildFeatures { compose = true }
     compileOptions {

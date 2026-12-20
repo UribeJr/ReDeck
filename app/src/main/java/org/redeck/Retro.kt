@@ -49,11 +49,11 @@ internal fun RetroShelf(modifier: Modifier) {
 // Match the 240 × 280 label coordinates used by the other cartridge faces.
 // The shell changes color on focus, leaving imported artwork untouched.
 @Composable
-internal fun BoxScope.RetroShell(focused: Boolean) {
+internal fun BoxScope.RetroShell(focused: Boolean, custom: Color? = null) {
     Canvas(Modifier.matchParentSize()) {
-        val body = if (focused) RetroBlue else Color(0xFFD6D3C9)
+        val body = custom ?: if (focused) RetroBlue else Color(0xFFD6D3C9)
         val rim = if (focused) RetroNavy else Color(0xFF77776F)
-        val mark = if (focused) Color.White else Color(0xFF464D60)
+        val mark = if (focused || custom != null) Color.White else Color(0xFF464D60)
         scale(size.width / 240, size.height / 280, pivot = Offset.Zero) {
             val face = Path().apply {
                 moveTo(12f, 1f)
